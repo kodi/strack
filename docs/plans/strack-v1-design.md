@@ -66,7 +66,7 @@
   - `pnpm build` and `pnpm check` (`oxlint`, `oxfmt`, `tsgo`) pass with 0 warnings / 0 errors.
   - Deployed to production Cloudflare Worker `strack` at **`https://strack.fm`** (Version `88bc9e40-00bf-44c4-8d84-80451901f055`); verified `HTTP/2 200` on `/` and `/api/health`.
 
-### Slice 2 — Local-First Persistence, Starter Demos & Interop (`Next`)
+### Slice 2 — Local-First Persistence, Starter Demos & Interop (`In Review`)
 - 2–3 musical starter demo songs (multi-channel, multi-scene).
 - `localStorage` auto-save + multi-song local library drawer (create, load, duplicate, delete).
 - `.strack.json` file import/export validated against `songDocumentSchema`.
@@ -77,7 +77,17 @@
 - Wire Better Auth (GitHub OAuth) into Hono `/api/auth/*` and CRUD endpoints `/api/songs/*` using `@strack/schema`.
 - Add `/p/:id` TanStack Router route for viewing/playing `unlisted`/`public` shared tracks with one-click Fork into local or cloud workspace.
 
+### Slice 2 Progress (2026-12-03)
+- **Vertical mixer console (pre-Slice 2 UI pass, `3eb2813`):** sticky bottom mixer aligned to channel columns — vertical dB-taper faders (`lib/mixerTaper.ts`), PAN/LPF knobs, stereo L/R LED peak meters with peak hold + clip-latching max-peak readout, master fader on Superdough `destinationGain` (`song.masterGain`).
+- **Demos (`data/demoSongs.ts`):** `EUPHORIA 138` (happy D-major euro trance; intro / breakdown / drop), `SUNDAY TAPE 84` (swung lo-fi ii–V–I; loop / vibes solo), plus `NIGHT DRIVE 124`. All mixed to peak below 0 dBFS on the master (measured: −2.1 / −4.4 / −3.3 dBFS).
+- **Local library (`lib/songLibrary.ts`):** `strack:library` index + `strack:song:<id>` docs + `strack:current`; schema-validated reads, 500 ms debounced autosave flushed on song switch / `pagehide` / hidden tab, save-status LED, cross-tab list refresh via `storage` events. SONGS drawer: open, new, duplicate, delete (two-step), per-song download, demos (always added as a fresh copy).
+- **Interop (`lib/songTransfer.ts`, `lib/strudelExport.ts`, `components/ShareModal.tsx`):** `.strack.json` download/import (2 MB cap, readable validation errors); `#song=z.<base64url(deflate-raw)>` share links decoded client-side, imported as a fresh copy, hash cleared after import; Strudel export as one labeled block per channel (`_label:` = muted/not soloed), all scenes kept in an array indexed by `SCENE`, strip appended as `.postgain/.lpf/.pan/.orbit`, plus OPEN IN STRUDEL.CC link (`#base64(utf8)`).
+- **Engine:** `strackEngine.loadSong()` stops transport and clears compiled patterns, errors and queued switches on song switch; `TrackerMatrix` is keyed by song id so meters/editors start fresh.
+- **Verified:** `pnpm check` + `pnpm build` pass; in Chrome (isolated profiles): first visit, demo loading, playback of every demo scene without errors, share-link round trip into an empty library (no stray placeholder save), broken-link fallback, invalid/garbage/valid file import, duplicate, delete of the open song, reload persistence. Exported code transpiles with `@strudel/transpiler` and loads in strudel.cc via the link; playback there was not confirmed (REPL stayed in loading state under automation).
+
 ### Notes & Findings (2026-12-03)
 - `felixroos/dough-samples/main/Dirt-Samples.json` omits core drum hits (`bd`, `sd`, `hh`, `cp`); use `tidalcycles/Dirt-Samples/master/strudel.json` + `tidalcycles/uzu-drumkit/main/strudel.json` instead.
 - Strudel's `.lpf()` writes to `hap.value.cutoff` (not `lpf`) for Superdough's filter chain.
+- Strudel labels (`name: pattern`) are transpiled to `.p('name')`; labels starting or ending with `_` are muted — used by the Strudel exporter for Mute/Solo.
+- Strudel's default `ireal` voicing dictionary accepts `m` / `M` aliases (`Dm9`, `C^9`, `A7b13` all valid).
 - Numeric pattern arithmetic must happen before wrapping in `n(...)` (e.g. `n(prog.add("<[0,2,4,6]>"))`) to avoid `Can't do arithmetic on control pattern` warnings.

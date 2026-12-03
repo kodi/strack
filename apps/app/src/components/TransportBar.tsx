@@ -3,11 +3,13 @@ import {
   ChevronDown,
   ChevronUp,
   Code2,
+  FolderOpen,
   Keyboard,
   Maximize2,
   Minimize2,
   Play,
   Plus,
+  Share2,
   SlidersVertical,
   Square,
   Volume2,
@@ -23,6 +25,8 @@ const QUANTIZE_OPTIONS: Array<{ value: QuantizeCycles; label: string }> = [
   { value: 2, label: "2" },
   { value: 4, label: "4" },
 ];
+
+export type SaveState = "saved" | "saving" | "error";
 
 interface TransportBarProps {
   title: string;
@@ -49,6 +53,9 @@ interface TransportBarProps {
   onToggleMasterScopeExpanded: () => void;
   mixerOpen: boolean;
   onToggleMixer: () => void;
+  saveState: SaveState;
+  onOpenLibrary: () => void;
+  onOpenShare: () => void;
 }
 
 export function TransportBar({
@@ -76,6 +83,9 @@ export function TransportBar({
   onToggleMasterScopeExpanded,
   mixerOpen,
   onToggleMixer,
+  saveState,
+  onOpenLibrary,
+  onOpenShare,
 }: TransportBarProps) {
   const [cyclePos, setCyclePos] = useState(0);
   const [showKeys, setShowKeys] = useState(false);
@@ -118,14 +128,55 @@ export function TransportBar({
 
         <div className="hidden h-5 w-px bg-hairline sm:block" />
 
-        <input
-          type="text"
-          value={title}
-          onChange={(e) => onTitleChange(e.target.value)}
-          aria-label="Track title"
-          maxLength={100}
-          className="w-36 rounded border border-transparent bg-transparent px-1.5 py-0.5 font-mono text-xs font-medium tracking-wide text-bone transition-colors hover:border-hairline focus:border-led-cyan/60 focus:bg-chassis focus:outline-none sm:w-48"
-        />
+        <button
+          type="button"
+          onClick={onOpenLibrary}
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded border border-hairline bg-panel-raised px-2.5 font-mono text-[11px] font-medium text-muted transition-colors hover:border-led-amber/50 hover:text-led-amber"
+          title="Song library: your songs, demos, new song, import"
+        >
+          <FolderOpen className="size-3.5" />
+          <span className="hidden sm:inline">SONGS</span>
+        </button>
+
+        <div className="flex items-center gap-1">
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => onTitleChange(e.target.value)}
+            aria-label="Track title"
+            maxLength={100}
+            className="w-36 rounded border border-transparent bg-transparent px-1.5 py-0.5 font-mono text-xs font-medium tracking-wide text-bone transition-colors hover:border-hairline focus:border-led-cyan/60 focus:bg-chassis focus:outline-none sm:w-48"
+          />
+          <span
+            role="status"
+            className={cn(
+              "inline-block size-1.5 shrink-0 rounded-full transition-colors",
+              saveState === "saved" && "bg-led-green/70",
+              saveState === "saving" && "bg-led-amber shadow-[0_0_6px_var(--color-led-amber)]",
+              saveState === "error" && "bg-led-red shadow-[0_0_6px_var(--color-led-red)]",
+            )}
+            title={
+              saveState === "saved"
+                ? "Saved in this browser"
+                : saveState === "saving"
+                  ? "Saving…"
+                  : "Not saved: this browser's storage is full or turned off"
+            }
+            aria-label={
+              saveState === "saved" ? "Saved" : saveState === "saving" ? "Saving" : "Not saved"
+            }
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={onOpenShare}
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded border border-hairline bg-panel-raised px-2.5 font-mono text-[11px] font-medium text-muted transition-colors hover:border-led-cyan/50 hover:text-led-cyan"
+          title="Share link, .strack.json file, Strudel code"
+        >
+          <Share2 className="size-3.5" />
+          <span className="hidden sm:inline">SHARE</span>
+        </button>
 
         <span
           className={cn(

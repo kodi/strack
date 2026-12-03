@@ -732,6 +732,22 @@ export class StrackEngine {
     this.emitSnapshot();
   }
 
+  /**
+   * Swaps in a completely different song (library open, import, shared link):
+   * stops the transport and drops every compiled pattern, error and queued switch
+   * from the previous song so nothing from it can leak into the new one.
+   */
+  loadSong(song: SongDocument): void {
+    this.stop();
+    this.compiledPatterns.clear();
+    this.activeChannelPatterns.clear();
+    this.activeCellKeys.clear();
+    this.pendingSwitches.clear();
+    this.snapshot = { ...this.snapshot, globalError: null, cellErrors: {} };
+    this.syncSongState(song);
+    this.emitSnapshot();
+  }
+
   async togglePlay(song: SongDocument): Promise<void> {
     if (this.snapshot.playing) {
       this.stop();

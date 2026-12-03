@@ -10,12 +10,36 @@ import { Minimize2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CellFocusModal } from "@/components/CellFocusModal";
 import { GlobalDrawer } from "@/components/GlobalDrawer";
+import { LibraryDrawer } from "@/components/LibraryDrawer";
 import { Oscilloscope, type OscilloscopeMode } from "@/components/Oscilloscope";
+import { ShareModal } from "@/components/ShareModal";
+import { Toast, type ToastMessage, type ToastTone } from "@/components/Toast";
 import { TrackerMatrix } from "@/components/TrackerMatrix";
-import { TransportBar } from "@/components/TransportBar";
-import { CHANNEL_PALETTE, createStarterSong } from "@/data/defaultSong";
+import { TransportBar, type SaveState } from "@/components/TransportBar";
+import { CHANNEL_PALETTE } from "@/data/defaultSong";
+import { createBlankSong, DEMO_SONGS } from "@/data/demoSongs";
 import { strackEngine, type EngineSnapshot } from "@/engine/strackEngine";
 import { cn } from "@/lib/cn";
+import {
+  copyTitle,
+  deleteSong,
+  forkSong,
+  getCurrentSongId,
+  listSongs,
+  loadSong,
+  saveSong,
+  setCurrentSongId,
+  type LibraryEntry,
+} from "@/lib/songLibrary";
+import {
+  decodeSongFromHash,
+  downloadSongFile,
+  parseSongJson,
+  readShareHash,
+} from "@/lib/songTransfer";
+
+const AUTOSAVE_DELAY_MS = 500;
+const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 
 export const Route = createFileRoute("/")({
   component: TrackerWorkspacePage,
@@ -38,10 +62,42 @@ function nextId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
+function firstLoadableSong(): SongDocument | null {
+  for (const entry of listSongs()) {
+    const song = loadSong(entry.id);
+    if (song) return song;
+  }
+  return null;
+}
+
+/**
+ * Opens the last song from the local library, or a fresh copy of the first demo on a first
+ * visit. `saved` tells autosave whether the song already matches what is stored; `placeholder`
+ * marks a first-visit demo shown only until a `#song=` share link replaces it (never saved).
+ */
+function bootstrapSong(): { song: SongDocument; saved: boolean; placeholder: boolean } {
+  const currentId = getCurrentSongId();
+  const stored = (currentId ? loadSong(currentId) : null) ?? firstLoadableSong();
+  if (stored) return { song: stored, saved: true, placeholder: false };
+  const firstDemo = DEMO_SONGS[0];
+  return {
+    song: forkSong(firstDemo ? firstDemo.create() : createBlankSong()),
+    saved: false,
+    placeholder: readShareHash(window.location.hash) !== null,
+  };
+}
+
 function TrackerWorkspacePage() {
-  const [song, setSong] = useState<SongDocument>(() => createStarterSong());
+  const [initial] = useState(bootstrapSong);
+  const [song, setSong] = useState<SongDocument>(initial.song);
   const songRef = useRef<SongDocument>(song);
   songRef.current = song;
+
+  const [library, setLibrary] = useState<LibraryEntry[]>(() => listSongs());
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>("saved");
+  const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const [engineState, setEngineState] = useState<EngineSnapshot>(() => strackEngine.getSnapshot());
   const [globalOpen, setGlobalOpen] = useState(false);
@@ -80,6 +136,264 @@ function TrackerWorkspacePage() {
       strackEngine.stop();
     };
   }, []);
+
+  // --- Toasts -------------------------------------------------------------------------------
+  const showToast = useCallback((tone: ToastTone, text: string) => {
+    setToast({ id: Date.now(), tone, text });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), toast.tone === "error" ? 6000 : 3500);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  // --- Local-first autosave ------------------------------------------------------------------
+  // Every change is written to localStorage after a short pause; pending writes are flushed
+  // before switching songs and when the page is hidden, so no edit is ever lost.
+  const pendingSaveRef = useRef<SongDocument | null>(null);
+  const saveTimerRef = useRef<number | null>(null);
+  const lastSavedJsonRef = useRef<string | null>(
+    initial.saved ? JSON.stringify(initial.song) : null,
+  );
+  const saveErrorShownRef = useRef(false);
+  const placeholderIdRef = useRef<string | null>(initial.placeholder ? initial.song.id : null);
+
+  const writeSong = useCallback(
+    (doc: SongDocument): boolean => {
+      if (doc.id === placeholderIdRef.current) return true;
+      const json = JSON.stringify(doc);
+      if (json === lastSavedJsonRef.current) {
+        setSaveState("saved");
+        return true;
+      }
+      try {
+        saveSong(doc);
+        lastSavedJsonRef.current = json;
+        saveErrorShownRef.current = false;
+        setSaveState("saved");
+        setLibrary(listSongs());
+        return true;
+      } catch {
+        setSaveState("error");
+        if (!saveErrorShownRef.current) {
+          saveErrorShownRef.current = true;
+          showToast(
+            "error",
+            "Couldn't save in this browser (storage full or turned off). Download a .strack.json backup from SHARE.",
+          );
+        }
+        return false;
+      }
+    },
+    [showToast],
+  );
+
+  const flushSave = useCallback(() => {
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    const pending = pendingSaveRef.current;
+    pendingSaveRef.current = null;
+    if (pending) writeSong(pending);
+  }, [writeSong]);
+
+  useEffect(() => {
+    pendingSaveRef.current = song;
+    if (JSON.stringify(song) !== lastSavedJsonRef.current) setSaveState("saving");
+    if (saveTimerRef.current !== null) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(flushSave, AUTOSAVE_DELAY_MS);
+  }, [song, flushSave]);
+
+  useEffect(() => {
+    setCurrentSongId(song.id);
+  }, [song.id]);
+
+  useEffect(() => {
+    const onHide = () => flushSave();
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flushSave();
+    };
+    // Another tab changed the library: refresh the list (the open song stays as it is here)
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key.startsWith("strack:")) setLibrary(listSongs());
+    };
+    window.addEventListener("pagehide", onHide);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("pagehide", onHide);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [flushSave]);
+
+  // --- Song switching ------------------------------------------------------------------------
+  /** Replaces the workspace song. `alreadySaved` skips the redundant first autosave write. */
+  const openSongDocument = useCallback(
+    (doc: SongDocument, alreadySaved: boolean) => {
+      flushSave();
+      strackEngine.loadSong(doc);
+      if (alreadySaved) lastSavedJsonRef.current = JSON.stringify(doc);
+      setSong(doc);
+      setDirtyCells({});
+      setGlobalDirty(false);
+      setExpandedCell(null);
+      setLibrary(listSongs());
+    },
+    [flushSave],
+  );
+
+  /** Saves a brand-new song (fresh id) into the library and opens it. */
+  const addAndOpenSong = useCallback(
+    (doc: SongDocument): boolean => {
+      flushSave();
+      if (!writeSong(doc)) return false;
+      openSongDocument(doc, true);
+      return true;
+    },
+    [flushSave, openSongDocument, writeSong],
+  );
+
+  const handleOpenLibrarySong = useCallback(
+    (id: string) => {
+      if (id === songRef.current.id) {
+        setLibraryOpen(false);
+        return;
+      }
+      flushSave();
+      const doc = loadSong(id);
+      if (!doc) {
+        showToast("error", "That song is damaged and can't be opened.");
+        setLibrary(listSongs());
+        return;
+      }
+      openSongDocument(doc, true);
+      setLibraryOpen(false);
+    },
+    [flushSave, openSongDocument, showToast],
+  );
+
+  const handleNewSong = useCallback(() => {
+    if (addAndOpenSong(forkSong(createBlankSong()))) {
+      setLibraryOpen(false);
+    }
+  }, [addAndOpenSong]);
+
+  const handleLoadDemo = useCallback(
+    (key: string) => {
+      const demo = DEMO_SONGS.find((d) => d.key === key);
+      if (!demo) return;
+      if (addAndOpenSong(forkSong(demo.create()))) {
+        setLibraryOpen(false);
+        showToast("ok", `${demo.title} added to your songs. Press Space to play.`);
+      }
+    },
+    [addAndOpenSong, showToast],
+  );
+
+  const handleDuplicateSong = useCallback(
+    (id: string) => {
+      flushSave();
+      const source = id === songRef.current.id ? songRef.current : loadSong(id);
+      if (!source) return;
+      const copy = forkSong(source, copyTitle(source.title));
+      try {
+        saveSong(copy);
+        setLibrary(listSongs());
+        showToast("ok", `Saved a copy as “${copy.title}”.`);
+      } catch {
+        showToast("error", "Couldn't save the copy: browser storage is full or turned off.");
+      }
+    },
+    [flushSave, showToast],
+  );
+
+  const handleDeleteSong = useCallback(
+    (id: string) => {
+      const entry = listSongs().find((e) => e.id === id);
+      deleteSong(id);
+      const remaining = listSongs();
+      setLibrary(remaining);
+      if (id === songRef.current.id) {
+        // Drop the deleted song's pending write so it doesn't come back
+        pendingSaveRef.current = null;
+        if (saveTimerRef.current !== null) {
+          window.clearTimeout(saveTimerRef.current);
+          saveTimerRef.current = null;
+        }
+        lastSavedJsonRef.current = null;
+        const next = firstLoadableSong();
+        if (next) {
+          openSongDocument(next, true);
+        } else {
+          addAndOpenSong(forkSong(createBlankSong()));
+        }
+      }
+      showToast("info", `Deleted “${entry?.title ?? "song"}”.`);
+    },
+    [addAndOpenSong, openSongDocument, showToast],
+  );
+
+  const handleExportSong = useCallback((id: string) => {
+    const doc = id === songRef.current.id ? songRef.current : loadSong(id);
+    if (doc) downloadSongFile(doc);
+  }, []);
+
+  const handleImportFile = useCallback(
+    async (file: File) => {
+      if (file.size > MAX_IMPORT_BYTES) {
+        showToast("error", "That file is too large to be a Strack song.");
+        return;
+      }
+      const result = parseSongJson(await file.text());
+      if (!result.ok) {
+        showToast("error", `${file.name}: ${result.error}`);
+        return;
+      }
+      if (addAndOpenSong(forkSong(result.song))) {
+        setLibraryOpen(false);
+        showToast("ok", `Imported “${result.song.title}”.`);
+      }
+    },
+    [addAndOpenSong, showToast],
+  );
+
+  // --- URL-hash share links (#song=...) --------------------------------------------------------
+  useEffect(() => {
+    let cancelled = false;
+    const openFromHash = async () => {
+      const payload = readShareHash(window.location.hash);
+      if (!payload) return;
+      const result = await decodeSongFromHash(payload);
+      if (cancelled) return;
+      // Drop the payload from the address bar so a reload doesn't import it twice
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      if (!result.ok) {
+        showToast("error", result.error);
+        // The link was broken: keep the first-visit demo after all
+        if (placeholderIdRef.current !== null) {
+          placeholderIdRef.current = null;
+          writeSong(songRef.current);
+        }
+        return;
+      }
+      // The placeholder stays unsaveable while the shared song replaces it
+      const opened = addAndOpenSong(forkSong(result.song));
+      placeholderIdRef.current = null;
+      if (opened) {
+        showToast("ok", `Opened shared song “${result.song.title}”. A copy is now in your songs.`);
+      }
+    };
+    void openFromHash();
+    const onHashChange = () => void openFromHash();
+    window.addEventListener("hashchange", onHashChange);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("hashchange", onHashChange);
+    };
+  }, [addAndOpenSong, showToast, writeSong]);
 
   const handleTogglePlay = useCallback(() => {
     void strackEngine.togglePlay(songRef.current);
@@ -357,6 +671,9 @@ function TrackerWorkspacePage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [handleLaunchScene, handleToggleMute, handleTogglePlay, handleToggleSolo]);
 
+  const closeLibrary = useCallback(() => setLibraryOpen(false), []);
+  const closeShare = useCallback(() => setShareOpen(false), []);
+
   const expandedChannel = expandedCell
     ? song.channels.find((c) => c.id === expandedCell.channelId)
     : undefined;
@@ -395,6 +712,12 @@ function TrackerWorkspacePage() {
         onToggleMasterScopeExpanded={() => setMasterScopeExpanded((v) => !v)}
         mixerOpen={mixerOpen}
         onToggleMixer={() => setMixerOpen((v) => !v)}
+        saveState={saveState}
+        onOpenLibrary={() => setLibraryOpen(true)}
+        onOpenShare={() => {
+          flushSave();
+          setShareOpen(true);
+        }}
       />
 
       <GlobalDrawer
@@ -468,6 +791,8 @@ function TrackerWorkspacePage() {
       )}
 
       <TrackerMatrix
+        // Remount per song so editors, meters and peak readouts start fresh
+        key={song.id}
         song={song}
         engineState={engineState}
         dirtyCells={dirtyCells}
@@ -531,6 +856,24 @@ function TrackerWorkspacePage() {
           </span>
         </div>
       </footer>
+
+      <LibraryDrawer
+        open={libraryOpen}
+        onClose={closeLibrary}
+        entries={library}
+        currentId={song.id}
+        onOpenSong={handleOpenLibrarySong}
+        onNewSong={handleNewSong}
+        onDuplicateSong={handleDuplicateSong}
+        onDeleteSong={handleDeleteSong}
+        onExportSong={handleExportSong}
+        onImportFile={(file) => void handleImportFile(file)}
+        onLoadDemo={handleLoadDemo}
+      />
+
+      {shareOpen && <ShareModal song={song} onClose={closeShare} />}
+
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
 
       {expandedChannel && expandedScene && expandedKey && (
         <CellFocusModal
