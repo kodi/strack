@@ -1,0 +1,20 @@
+{
+  "name": "@strack/schema",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./song": "./src/song.ts"
+  },
+  "scripts": {
+    "check": "pnpm typecheck",
+    "typecheck": "tsgo --noEmit"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

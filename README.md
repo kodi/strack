@@ -1,6 +1,6 @@
-# Strack
+# Strack (`strack.fm`)
 
-A tracker-inspired, hybrid code/GUI live-coding interface powered by [Strudel](https://strudel.cc/).
+A tracker-inspired, hybrid code/GUI live-coding interface powered by [Strudel](https://strudel.cc/) — 100% free and open source, built in public at **[strack.fm](https://strack.fm)**.
 
 Vertical channels meet switchable pattern slots and tactile live-performance controls — built for fast mute/solo workflows, cycle-quantized scene switching, and fault-isolated live coding in the browser.
 

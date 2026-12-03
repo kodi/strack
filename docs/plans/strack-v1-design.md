@@ -25,7 +25,8 @@
 
 ## Resolved Decisions
 
-- **Name & Repo:** `Strack` (`github.com/kodi/strack`, public, `AGPL-3.0-or-later`) — mirrors Strudel + Tracker + `stack()`.
+- **Name, Domain & Repo:** `Strack` at **`strack.fm`** (`github.com/kodi/strack`, public, `AGPL-3.0-or-later`) — mirrors Strudel + Tracker + `stack()`.
+- **Release Workflow:** Build in public — push directly to `main` and deploy directly to the production Cloudflare Worker (no separate dev/beta branches or staging workers for now).
 - **Workspace Layout:** Columns = Channels, Rows = Pattern/Scene slots — supports both single-row vertical code lanes and multi-scene live sets.
 - **Code Scoping:** Collapsible Global/Setup drawer + per-cell pattern expressions compiled into one `stack(...)` — clear mental model, easy Strudel export.
 - **Live Timing:** Instant Mute/Solo + cycle-quantized Pattern/Scene switching (`Off / 1 / 2 / 4 cycles` toggle) — punchy mixer feel without trainwrecking drops.
