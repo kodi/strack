@@ -86,6 +86,7 @@ interface ChannelMixerStripProps {
   onUpdate: (patch: Partial<ChannelStrip>) => void;
   onToggleMute: () => void;
   onToggleSolo: () => void;
+  isLast?: boolean;
 }
 
 export function ChannelMixerStrip({
@@ -97,6 +98,7 @@ export function ChannelMixerStrip({
   onUpdate,
   onToggleMute,
   onToggleSolo,
+  isLast = false,
 }: ChannelMixerStripProps) {
   const live = useAutomatedValues(channel.id, automation, playing);
   const pan = live.pan ?? channel.pan;
@@ -107,7 +109,12 @@ export function ChannelMixerStrip({
   const getMeter = useCallback(() => strackEngine.getOrbitMeter(channel.orbit), [channel.orbit]);
 
   return (
-    <div className="bevel-panel relative flex h-full border-t-2 border-r-2 border-t-track-seam border-r-track-seam bg-panel">
+    <div
+      className={cn(
+        "bevel-panel relative flex h-full border-t-2 border-t-track-seam bg-panel",
+        !isLast && "track-seam-r",
+      )}
+    >
       <div
         className="absolute inset-x-0 top-0 h-[2px]"
         style={{ backgroundColor: channel.color, opacity: isAudible ? 0.9 : 0.25 }}

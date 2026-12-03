@@ -12,9 +12,9 @@ interface OscilloscopeProps {
   muted?: boolean;
   /** Display mode: waveform oscilloscope or FT2 segmented spectrum bars. */
   mode?: OscilloscopeMode;
-  /** Phosphor trace hex color. */
+  /** Trace hex color. */
   color: string;
-  /** Optional tiny corner label inside the CRT bezel (e.g. "MASTER" or "CH 01"). */
+  /** Optional tiny corner label inside the display bezel (e.g. "MASTER" or "CH 01"). */
   label?: string;
   /** Optional right-side status badge when muted or soloed. */
   badge?: string;
@@ -218,7 +218,7 @@ export function Oscilloscope({
 
     const renderScope = (analyser: AnalyserNode | null) => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = "rgba(6, 8, 11, 0.52)";
+      ctx.fillStyle = "#06080b";
       ctx.fillRect(0, 0, width, height);
       drawScopeGrid(ctx, width, height);
 
@@ -259,10 +259,6 @@ export function Oscilloscope({
       ctx.strokeStyle = color;
       ctx.lineWidth = peak > 0.005 ? 1.5 : 1;
       ctx.globalAlpha = peak > 0.005 ? 0.95 : 0.35;
-      if (peak > 0.005) {
-        ctx.shadowColor = color;
-        ctx.shadowBlur = 7;
-      }
 
       ctx.beginPath();
       for (let i = 0; i < sampleCount; i++) {
@@ -316,7 +312,7 @@ export function Oscilloscope({
       }
       title={title}
       className={cn(
-        "crt-scope relative overflow-hidden rounded-xs border border-[#2a303d] bg-[#06080b] shadow-[inset_0_2px_6px_rgba(0,0,0,0.85)]",
+        "relative overflow-hidden rounded-xs border border-[#2a303d] bg-[#06080b]",
         interactive &&
           "cursor-pointer transition-colors hover:border-led-green/60 focus-visible:border-led-cyan focus-visible:outline-none",
         className,

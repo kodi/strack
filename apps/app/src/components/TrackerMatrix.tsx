@@ -96,6 +96,7 @@ export function TrackerMatrix({
                       onToggleSolo: () => onToggleSolo(channel.id),
                     }
               }
+              isLast={idx === song.channels.length - 1}
             />
           </div>
         ))}
@@ -188,12 +189,14 @@ export function TrackerMatrix({
                 const isFocused = focusedCellKey === key;
                 const isAudible = anySolo ? channel.solo : !channel.muted;
                 const isEmpty = code.trim().length === 0;
+                const isLastChannel = chIdx === song.channels.length - 1;
 
                 return (
                   <div
                     key={key}
                     className={cn(
-                      "group relative flex min-h-36 flex-col border-r-2 border-b border-r-track-seam border-b-hairline/80 transition-colors",
+                      "group relative flex min-h-36 flex-col border-b border-b-hairline/80 transition-colors",
+                      !isLastChannel && "track-seam-r track-seam-r-cell",
                       isQueued
                         ? "bg-led-amber/[0.07] ring-1 ring-inset ring-led-amber/75"
                         : isActive
@@ -375,6 +378,7 @@ export function TrackerMatrix({
                   onUpdate={(patch) => onUpdateChannel(channel.id, patch)}
                   onToggleMute={() => onToggleMute(channel.id)}
                   onToggleSolo={() => onToggleSolo(channel.id)}
+                  isLast={idx === song.channels.length - 1}
                 />
               </div>
             ))}

@@ -251,7 +251,7 @@ export function FaderBay({
         />
         <div className="relative shrink-0" style={{ width: meterWidth + 4 }}>
           <div
-            className="crt-scope absolute inset-x-0 overflow-hidden rounded-xs border border-[#2a303d] bg-[#06080b] p-px shadow-[inset_0_2px_6px_rgba(0,0,0,0.85)]"
+            className="absolute inset-x-0 overflow-hidden rounded-xs border border-[#2a303d] bg-[#06080b] p-px"
             style={{ top: FADER_INSET_PX - 2, bottom: FADER_INSET_PX - 2 }}
           >
             <canvas ref={canvasRef} className="block h-full w-full" />

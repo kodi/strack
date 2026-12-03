@@ -58,6 +58,7 @@ interface ChannelHeaderProps {
   onDelete: () => void;
   /** Compact Mute/Solo pads, shown when the mixer console is collapsed. */
   muteSolo?: { onToggleMute: () => void; onToggleSolo: () => void };
+  isLast?: boolean;
 }
 
 export function ChannelHeader({
@@ -69,6 +70,7 @@ export function ChannelHeader({
   onUpdate,
   onDelete,
   muteSolo,
+  isLast = false,
 }: ChannelHeaderProps) {
   const isAudible = anySolo ? channel.solo : !channel.muted;
   const getOrbitAnalyser = useCallback(
@@ -79,7 +81,8 @@ export function ChannelHeader({
   return (
     <div
       className={cn(
-        "bevel-panel relative flex flex-col gap-2 border-r-2 border-b-2 border-r-track-seam border-b-track-seam bg-panel p-2.5 transition-opacity",
+        "bevel-panel relative flex flex-col gap-2 border-b-2 border-b-track-seam bg-panel p-2.5 transition-opacity",
+        !isLast && "track-seam-r",
         !isAudible && "bg-panel/70",
       )}
     >

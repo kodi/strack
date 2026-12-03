@@ -268,8 +268,8 @@ export function TransportBar({
           ))}
         </div>
 
-        {/* Digital Cycle / Beat LCD */}
-        <div className="crt-scope relative hidden h-8 items-center gap-2 overflow-hidden rounded-xs border border-[#2a303d] bg-[#06080b] px-2.5 font-mono shadow-[inset_0_2px_6px_rgba(0,0,0,0.85)] sm:flex">
+        {/* Digital Cycle / Beat Counter */}
+        <div className="relative hidden h-8 items-center gap-2 overflow-hidden rounded-xs border border-[#2a303d] bg-[#06080b] px-2.5 font-mono sm:flex">
           <span className="text-xs font-bold text-led-cyan tabular-nums">
             {cycleDisplay}.{playing ? beatIndex + 1 : 1}
           </span>
