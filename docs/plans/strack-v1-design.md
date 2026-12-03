@@ -40,9 +40,44 @@
 
 ## Open Questions Deferred Until Implementation
 
-- Exact Strudel package composition (`@strudel/web` vs composing `@strudel/core` + `@strudel/mini` + `@strudel/transpiler` + `@strudel/webaudio` + `@strudel/tonal` directly for tighter fault-isolation and cycle-boundary hooks) — verify during audio engine prototype.
-- Custom domain & Cloudflare account/D1 binding names + GitHub OAuth app credentials — configure when wiring the Worker & auth slice.
+- ~~Exact Strudel package composition~~ — **Resolved in Slice 1:** Composed `@strudel/core`, `@strudel/mini`, `@strudel/tonal`, `@strudel/transpiler`, `@strudel/webaudio`, and `@strudel/soundfonts` directly for per-channel compile + query-time fault isolation, sample-accurate quantized switching inside a custom root `Pattern`, and direct WebAudio `AnalyserNode` taps on Superdough's master and per-orbit buses.
+- Custom domain & Cloudflare account/D1 binding names + GitHub OAuth app credentials — custom domain `strack.fm` is live on Cloudflare Workers; D1 binding and GitHub OAuth secrets remain deferred until Slice 3.
 
-## Next Step
+## Implementation Progress
 
-Scaffold the `pnpm` workspace (`apps/app`, `packages/schema`, `packages/db`) and verify the core Strudel multi-channel audio engine prototype first before building out persistence and auth.
+### Slice 0 — Repository, Workspace & Worker Bootstrap (`Done`)
+- **Commits:** `0d38a91`, `6ebdbe8`, `c8f5463`
+- Set up public AGPL-3.0-or-later repo (`github.com/kodi/strack`), `pnpm` monorepo (`apps/app`, `packages/schema`, `packages/db`), Vite 7 + React 19 + Tailwind CSS v4 + TanStack Router/Query, Hono single-Worker API (`/api/health`) + `[assets]` SPA hosting, Drizzle D1 schema, Zod song schemas, `oxlint`, `oxfmt`, and `tsgo`.
+
+### Slice 1 — Strudel Multi-Channel Audio Engine, Tracker Matrix & Live Deploy (`Done`)
+- **Commits:** `b33cb78`, `34485a0`
+- **Audio Engine (`apps/app/src/engine/strackEngine.ts`):**
+  - Direct `@strudel/*` composition + upstream sample maps (`Dirt-Samples`, `uzu-drumkit`, `tidal-drum-machines`, `piano`, `vcsl`, `mridangam`) awaited with a 5s offline fallback before beat 1.
+  - Per-channel compile-time and runtime query-time fault isolation (retains last valid playing pattern while surfacing inline errors).
+  - Live mixer controls applied dynamically on query: Gain via `.postgain()`, logarithmic LPF via `cutoff` (capping against user `.lpf()`), Pan offset, and automatic per-channel `.orbit()`.
+  - Timing separation: instant Mute/Solo and mixer controls vs. sample-accurate cycle-quantized (`Off / 1 / 2 / 4 cycles`) cell and scene row switching inside the root `Pattern`.
+  - Direct WebAudio `AnalyserNode` taps on Superdough's master output and per-orbit buses, plus `AudioContext.currentTime`-synced channel trigger LED pulses.
+- **UI & Performance Controls (`apps/app/src/components/*`, `apps/app/src/routes/index.tsx`):**
+  - Modern Dark Hardware / FT2-inspired tracker workspace with strong vertical track seams, subtle alternating column depth, recessed CRT bezels, and subtle top accent on active cells.
+  - Inline CodeMirror 6 pattern cells (`Cmd/Ctrl+Enter` eval), expandable Focus Editor modal, collapsible Global/Setup preamble drawer, add/remove channels (up to 16) and scenes (up to 32), and starter 4-track / 3-scene demo (`NIGHT DRIVE 124`).
+  - Per-channel FT2 phosphor oscilloscopes + click-to-toggle Master Scope / logarithmic FFT Spectrum Bars with peak-hold caps + full-width expandable Master Analyzer rack.
+  - Global performance shortcuts: `Cmd/Ctrl+Enter`, `Cmd/Ctrl+.`, `Space` (outside editor), `Alt+1..8` Mute (`e.code` safe on macOS), `Shift+Alt+1..8` Solo, `Alt+Up/Down` queue adjacent scene.
+- **Verification & Deploy:**
+  - `pnpm build` and `pnpm check` (`oxlint`, `oxfmt`, `tsgo`) pass with 0 warnings / 0 errors.
+  - Deployed to production Cloudflare Worker `strack` at **`https://strack.fm`** (Version `88bc9e40-00bf-44c4-8d84-80451901f055`); verified `HTTP/2 200` on `/` and `/api/health`.
+
+### Slice 2 — Local-First Persistence, Starter Demos & Interop (`Next`)
+- 2–3 musical starter demo songs (multi-channel, multi-scene).
+- `localStorage` auto-save + multi-song local library drawer (create, load, duplicate, delete).
+- `.strack.json` file import/export validated against `songDocumentSchema`.
+- URL-hash sharing (compressed `SongDocument` in `#...`) and **Export to standard Strudel code** (`stack(...)` generator).
+
+### Slice 3 — Optional GitHub OAuth (Better Auth) & Cloudflare D1 Cloud Library (`Planned`)
+- Provision Cloudflare D1 database, bind in `apps/app/wrangler.jsonc`, and add Drizzle migrations (Better Auth + `songs` tables).
+- Wire Better Auth (GitHub OAuth) into Hono `/api/auth/*` and CRUD endpoints `/api/songs/*` using `@strack/schema`.
+- Add `/p/:id` TanStack Router route for viewing/playing `unlisted`/`public` shared tracks with one-click Fork into local or cloud workspace.
+
+### Notes & Findings (2026-12-03)
+- `felixroos/dough-samples/main/Dirt-Samples.json` omits core drum hits (`bd`, `sd`, `hh`, `cp`); use `tidalcycles/Dirt-Samples/master/strudel.json` + `tidalcycles/uzu-drumkit/main/strudel.json` instead.
+- Strudel's `.lpf()` writes to `hap.value.cutoff` (not `lpf`) for Superdough's filter chain.
+- Numeric pattern arithmetic must happen before wrapping in `n(...)` (e.g. `n(prog.add("<[0,2,4,6]>"))`) to avoid `Can't do arithmetic on control pattern` warnings.
