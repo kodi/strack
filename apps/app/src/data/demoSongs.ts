@@ -180,8 +180,8 @@ const roots = "<d2 bb1 g1 eb2>"
 const chords = "<[d3,f3,a3,d4] [d3,f3,bb3,d4] [d3,g3,bb3,d4] [eb3,g3,bb3,eb4]>"
 // Drop chord variation: shifts the top voice on the second half of each bar
 const dropChords = "<[[d3,f3,a3,d4] [d3,f3,a3,eb4]] [[d3,f3,bb3,d4] [d3,f3,bb3,c4]] [[d3,g3,bb3,d4] [d3,g3,bb3,f4]] [[eb3,g3,bb3,eb4] [eb3,g3,bb3,d4]]>"
-// Dark Phrygian hook (D3:phrygian scale degrees: 7 = D4, 8 = Eb4)
-const hook = "<[7 8 7 4 7 8 9 7] [5 7 5 2 5 7 8 5] [6 5 3 5 7 5 3 2] [8 7 4 8 ~ 7 8 4]>"`,
+// Sparse, heavy D-phrygian chord stabs (2 per bar, wide dark space)
+const hook = "<[[d3,a3,d4,f4] ~ ~ [d3,a3,eb4] ~ ~ ~ ~] [~ ~ [bb2,f3,bb3,d4] ~ ~ ~ [bb2,f3,c4] ~] [[g2,d3,g3,bb3] ~ ~ [g2,d3,f3,bb3] ~ ~ ~ ~] [~ ~ [eb3,bb3,eb4] ~ ~ [d3,a3,eb4] ~ ~]>"`,
     channels: [
       strip(drums, "DRUMS", CHANNEL_PALETTE[0], 0, 0.55, drop),
       strip(bass, "BASS", CHANNEL_PALETTE[1], 1, 0.8, drop),
@@ -229,15 +229,15 @@ s("sd*<4 8 16 32>")
   .lpf(1600)
   .room(.85)
   .gain(.24)`,
-      [cellKey(lead, breakdown)]: `n(hook)
-  .scale("D3:phrygian")
-  .s("sawtooth")
-  .lpf(950).lpq(4)
-  .lpenv(2).lpdecay(.16)
-  .decay(.28).sustain(.2)
-  .delay(.35).delaysync(3/16).delayfeedback(.45)
-  .room(.75)
-  .gain(.48)`,
+      [cellKey(lead, breakdown)]: `// Shadowed dark chord stabs echoing through the breakdown
+note(hook)
+  .s("supersaw")
+  .lpf(420).lpq(2)
+  .lpenv(2).lpdecay(.24)
+  .decay(.35).sustain(.15).release(.35)
+  .delay(.38).delaysync(3/16).delayfeedback(.5)
+  .room(.8)
+  .gain(.5)`,
 
       [cellKey(drums, drop)]: `stack(
   s("bd*4"),
@@ -261,18 +261,15 @@ note(dropChords)
   .delay(.3).delaysync(3/16).delayfeedback(.38)
   .room(.5)
   .gain(.24)`,
-      [cellKey(lead, drop)]:
-        `// Dark Phrygian acid hook (lower octave, resonant saw + subtle FM bite)
-n(hook)
-  .scale("D3:phrygian")
-  .s("sawtooth")
-  .fm(1.2).fmh(2)
-  .lpf(sine.range(700, 1900).slow(8)).lpq(7)
-  .lpenv(2.2).lpdecay(.12)
-  .decay(.18).sustain(.18)
-  .delay(.3).delaysync(3/16).delayfeedback(.4)
-  .room(.5)
-  .gain(.46)`,
+      [cellKey(lead, drop)]: `// Heavy, sparse dark chord stabs (thick supersaw + dark filter punch)
+note(hook)
+  .s("supersaw")
+  .lpf(550).lpq(3)
+  .lpenv(2.6).lpdecay(.18)
+  .decay(.26).sustain(.12).release(.2)
+  .delay(.32).delaysync(3/16).delayfeedback(.42)
+  .room(.55)
+  .gain(.55)`,
     },
   };
 }
@@ -409,7 +406,7 @@ export const DEMO_SONGS: ReadonlyArray<DemoSongEntry> = [
     bpm: 138,
     style: "DARK TRANCE",
     blurb:
-      "Dark D-phrygian acid hook, galloping psy bass, brooding gated supersaws. Intro → breakdown → drop.",
+      "Dark D-phrygian chord stabs, galloping sine-sub bass, brooding gated supersaws. Intro → breakdown → drop.",
     create: createDarkEuphoriaSong,
   },
   {
