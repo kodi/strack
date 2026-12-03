@@ -1,10 +1,11 @@
 @import "tailwindcss";
 
 @theme {
-  --color-chassis: #0c0d10;
-  --color-panel: #13151a;
-  --color-panel-raised: #1a1d24;
-  --color-hairline: #252932;
+  --color-chassis: #0a0b0e;
+  --color-panel: #13161c;
+  --color-panel-raised: #1b1f28;
+  --color-hairline: #272c37;
+  --color-track-seam: #384052;
   --color-bone: #e8eaef;
   --color-muted: #8a92a2;
   --color-led-green: #38e29d;
@@ -19,4 +20,81 @@ html,
 body,
 #root {
   height: 100%;
+}
+
+/* Tactile dark hardware range sliders */
+.tracker-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 9999px;
+  background: #252932;
+  outline: none;
+  cursor: pointer;
+}
+
+.tracker-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 12px;
+  border-radius: 2px;
+  background: #e8eaef;
+  border: 1px solid #0c0d10;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  transition: transform 0.08s ease;
+}
+
+.tracker-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.12);
+}
+
+.tracker-slider::-moz-range-thumb {
+  width: 10px;
+  height: 12px;
+  border-radius: 2px;
+  background: #e8eaef;
+  border: 1px solid #0c0d10;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+/* Subtle dark scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0c0d10;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #252932;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #363c49;
+}
+
+/* Authentic subtle CRT scanline overlay for FT2 scopes & hardware LCDs */
+.crt-scope::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.24) 0px,
+    rgba(0, 0, 0, 0.24) 1px,
+    transparent 1px,
+    transparent 2px
+  );
+}
+
+/* Subtle demoscene / hardware tracker top bevel */
+.bevel-panel {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.045),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45);
 }
