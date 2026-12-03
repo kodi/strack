@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
 
+export type OscilloscopeMode = "scope" | "bars";
+
 interface OscilloscopeProps {
   /** Returns the live WebAudio AnalyserNode to sample, or null if not ready. */
   getAnalyser: () => AnalyserNode | null;
@@ -8,12 +10,17 @@ interface OscilloscopeProps {
   active: boolean;
   /** Whether the channel is muted/non-audible (dims trace to idle line). */
   muted?: boolean;
+  /** Display mode: waveform oscilloscope or FT2 segmented spectrum bars. */
+  mode?: OscilloscopeMode;
   /** Phosphor trace hex color. */
   color: string;
   /** Optional tiny corner label inside the CRT bezel (e.g. "MASTER" or "CH 01"). */
   label?: string;
   /** Optional right-side status badge when muted or soloed. */
   badge?: string;
+  /** Optional click handler (e.g. toggle scope/bars mode). */
+  onClick?: () => void;
+  title?: string;
   className?: string;
 }
 
@@ -23,7 +30,6 @@ interface OscilloscopeProps {
  */
 function findTriggerIndex(samples: Float32Array<ArrayBufferLike>): number {
   const half = Math.floor(samples.length / 2);
-  // Require a small slope threshold so noise doesn't cause false triggers
   for (let i = 1; i < half; i++) {
     const prev = samples[i - 1] ?? 0;
     const curr = samples[i] ?? 0;
@@ -38,9 +44,12 @@ export function Oscilloscope({
   getAnalyser,
   active,
   muted = false,
+  mode = "scope",
   color,
   label,
   badge,
+  onClick,
+  title,
   className,
 }: OscilloscopeProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -70,10 +79,9 @@ export function Oscilloscope({
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
-    const drawGrid = (c: CanvasRenderingContext2D, w: number, h: number) => {
+    const drawScopeGrid = (c: CanvasRenderingContext2D, w: number, h: number) => {
       const midY = Math.round(h / 2) + 0.5;
       c.save();
-      // Subtle CRT graticule lines
       c.strokeStyle = "rgba(138, 146, 162, 0.1)";
       c.lineWidth = 1;
       c.beginPath();
@@ -93,8 +101,20 @@ export function Oscilloscope({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.fillStyle = "#06080b";
       ctx.fillRect(0, 0, width, height);
-      drawGrid(ctx, width, height);
 
+      if (mode === "bars") {
+        const barCount = Math.max(12, Math.min(80, Math.floor(width / 8)));
+        const gap = 2;
+        const barW = Math.max(2, (width - gap * (barCount + 1)) / barCount);
+        ctx.fillStyle = "rgba(56, 226, 157, 0.14)";
+        for (let i = 0; i < barCount; i++) {
+          const x = gap + i * (barW + gap);
+          ctx.fillRect(x, height - 3, barW, 2);
+        }
+        return;
+      }
+
+      drawScopeGrid(ctx, width, height);
       const midY = Math.round(height / 2) + 0.5;
       ctx.save();
       ctx.strokeStyle = color;
@@ -115,22 +135,93 @@ export function Oscilloscope({
     }
 
     let rafId = 0;
-    let buffer: Float32Array<ArrayBuffer> | null = null;
+    let timeBuffer: Float32Array<ArrayBuffer> | null = null;
+    let freqBuffer: Uint8Array<ArrayBuffer> | null = null;
+    let peakCaps: Float32Array = new Float32Array(0);
 
-    // Initial crisp clear
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = "#06080b";
     ctx.fillRect(0, 0, width, height);
 
-    const render = () => {
+    const renderBars = (analyser: AnalyserNode | null) => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = "#06080b";
+      ctx.fillRect(0, 0, width, height);
 
-      // Subtle CRT phosphor persistence decay
+      const barCount = Math.max(12, Math.min(80, Math.floor(width / 8)));
+      const gap = 2;
+      const barW = Math.max(2, (width - gap * (barCount + 1)) / barCount);
+
+      if (peakCaps.length !== barCount) {
+        peakCaps = new Float32Array(barCount);
+      }
+
+      if (!analyser || muted) {
+        ctx.fillStyle = "rgba(56, 226, 157, 0.14)";
+        for (let i = 0; i < barCount; i++) {
+          const x = gap + i * (barW + gap);
+          ctx.fillRect(x, height - 3, barW, 2);
+        }
+        return;
+      }
+
+      if (!freqBuffer || freqBuffer.length !== analyser.frequencyBinCount) {
+        freqBuffer = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
+      }
+      analyser.getByteFrequencyData(freqBuffer);
+
+      const maxBin = Math.min(freqBuffer.length - 1, Math.floor(freqBuffer.length * 0.72));
+      const minBin = 1;
+      const usableHeight = Math.max(4, height - 4);
+      const segStep = 3; // 2px LED brick + 1px gap
+
+      for (let i = 0; i < barCount; i++) {
+        // Logarithmic bin range so bass/mids/highs distribute musically
+        const t0 = i / barCount;
+        const t1 = (i + 1) / barCount;
+        const b0 = Math.floor(minBin * Math.pow(maxBin / minBin, t0));
+        const b1 = Math.max(b0 + 1, Math.floor(minBin * Math.pow(maxBin / minBin, t1)));
+
+        let maxVal = 0;
+        for (let b = b0; b <= Math.min(b1, maxBin); b++) {
+          const v = freqBuffer[b] ?? 0;
+          if (v > maxVal) maxVal = v;
+        }
+
+        const norm = Math.pow(maxVal / 255, 1.15);
+        const barH = Math.round(norm * usableHeight);
+
+        const prevPeak = peakCaps[i] ?? 0;
+        const nextPeak = barH >= prevPeak ? barH : Math.max(0, prevPeak - 0.65);
+        peakCaps[i] = nextPeak;
+
+        const x = gap + i * (barW + gap);
+
+        // Draw segmented LED bricks bottom-up (green -> amber -> red)
+        for (let yOff = 0; yOff < barH; yOff += segStep) {
+          const ratio = yOff / usableHeight;
+          ctx.fillStyle = ratio > 0.8 ? "#f25f5c" : ratio > 0.56 ? "#f6b73c" : color;
+          ctx.fillRect(x, height - 2 - yOff - 2, barW, 2);
+        }
+
+        // Falling peak-hold LED cap
+        if (nextPeak > 2) {
+          const peakRatio = nextPeak / usableHeight;
+          ctx.fillStyle = peakRatio > 0.8 ? "#f25f5c" : "#e8eaef";
+          ctx.fillRect(x, Math.max(1, height - 2 - Math.round(nextPeak) - 2), barW, 1.5);
+        } else {
+          ctx.fillStyle = "rgba(56, 226, 157, 0.16)";
+          ctx.fillRect(x, height - 3, barW, 2);
+        }
+      }
+    };
+
+    const renderScope = (analyser: AnalyserNode | null) => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.fillStyle = "rgba(6, 8, 11, 0.52)";
       ctx.fillRect(0, 0, width, height);
-      drawGrid(ctx, width, height);
+      drawScopeGrid(ctx, width, height);
 
-      const analyser = getAnalyserRef.current();
       const midY = height / 2;
 
       if (!analyser || muted) {
@@ -143,24 +234,22 @@ export function Oscilloscope({
         ctx.lineTo(width, Math.round(midY) + 0.5);
         ctx.stroke();
         ctx.restore();
-        rafId = window.requestAnimationFrame(render);
         return;
       }
 
-      if (!buffer || buffer.length !== analyser.fftSize) {
-        buffer = new Float32Array(new ArrayBuffer(analyser.fftSize * 4));
+      if (!timeBuffer || timeBuffer.length !== analyser.fftSize) {
+        timeBuffer = new Float32Array(new ArrayBuffer(analyser.fftSize * 4));
       }
-      analyser.getFloatTimeDomainData(buffer);
+      analyser.getFloatTimeDomainData(timeBuffer);
 
-      // Measure peak amplitude to detect silence and boost subtle signals slightly
       let peak = 0;
-      for (let i = 0; i < buffer.length; i++) {
-        const abs = Math.abs(buffer[i] ?? 0);
+      for (let i = 0; i < timeBuffer.length; i++) {
+        const abs = Math.abs(timeBuffer[i] ?? 0);
         if (abs > peak) peak = abs;
       }
 
-      const startIdx = peak > 0.005 ? findTriggerIndex(buffer) : 0;
-      const sampleCount = Math.floor(buffer.length / 2);
+      const startIdx = peak > 0.005 ? findTriggerIndex(timeBuffer) : 0;
+      const sampleCount = Math.floor(timeBuffer.length / 2);
       const ampScale =
         height * 0.44 * (peak > 0.005 ? Math.min(1.6, 0.9 / Math.max(peak, 0.25)) : 1);
 
@@ -177,7 +266,7 @@ export function Oscilloscope({
 
       ctx.beginPath();
       for (let i = 0; i < sampleCount; i++) {
-        const sample = buffer[startIdx + i] ?? 0;
+        const sample = timeBuffer[startIdx + i] ?? 0;
         const x = (i / (sampleCount - 1)) * width;
         const y = Math.max(2, Math.min(height - 2, midY - sample * ampScale));
         if (i === 0) {
@@ -188,7 +277,15 @@ export function Oscilloscope({
       }
       ctx.stroke();
       ctx.restore();
+    };
 
+    const render = () => {
+      const analyser = getAnalyserRef.current();
+      if (mode === "bars") {
+        renderBars(analyser);
+      } else {
+        renderScope(analyser);
+      }
       rafId = window.requestAnimationFrame(render);
     };
 
@@ -198,18 +295,36 @@ export function Oscilloscope({
       window.cancelAnimationFrame(rafId);
       ro.disconnect();
     };
-  }, [active, muted, color]);
+  }, [active, muted, mode, color]);
+
+  const interactive = Boolean(onClick);
 
   return (
     <div
+      role={interactive ? "button" : undefined}
+      tabIndex={interactive ? 0 : undefined}
+      onClick={onClick}
+      onKeyDown={
+        interactive
+          ? (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onClick?.();
+              }
+            }
+          : undefined
+      }
+      title={title}
       className={cn(
         "crt-scope relative overflow-hidden rounded-xs border border-[#2a303d] bg-[#06080b] shadow-[inset_0_2px_6px_rgba(0,0,0,0.85)]",
+        interactive &&
+          "cursor-pointer transition-colors hover:border-led-green/60 focus-visible:border-led-cyan focus-visible:outline-none",
         className,
       )}
     >
       <canvas ref={canvasRef} className="block h-full w-full" />
       {label && (
-        <span className="pointer-events-none absolute top-0.5 left-1.5 font-mono text-[8px] font-semibold tracking-widest text-muted/70 uppercase">
+        <span className="pointer-events-none absolute top-0.5 left-1.5 font-mono text-[8px] font-semibold tracking-widest text-muted/75 uppercase">
           {label}
         </span>
       )}

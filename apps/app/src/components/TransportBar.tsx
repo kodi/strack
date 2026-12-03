@@ -1,7 +1,18 @@
 import type { QuantizeCycles } from "@strack/schema";
-import { ChevronDown, ChevronUp, Code2, Keyboard, Play, Plus, Square, Volume2 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronUp,
+  Code2,
+  Keyboard,
+  Maximize2,
+  Minimize2,
+  Play,
+  Plus,
+  Square,
+  Volume2,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Oscilloscope } from "@/components/Oscilloscope";
+import { Oscilloscope, type OscilloscopeMode } from "@/components/Oscilloscope";
 import { strackEngine } from "@/engine/strackEngine";
 import { cn } from "@/lib/cn";
 
@@ -31,6 +42,10 @@ interface TransportBarProps {
   onAddScene: () => void;
   canAddChannel: boolean;
   canAddScene: boolean;
+  masterScopeMode: OscilloscopeMode;
+  onToggleMasterScopeMode: () => void;
+  masterScopeExpanded: boolean;
+  onToggleMasterScopeExpanded: () => void;
 }
 
 export function TransportBar({
@@ -52,6 +67,10 @@ export function TransportBar({
   onAddScene,
   canAddChannel,
   canAddScene,
+  masterScopeMode,
+  onToggleMasterScopeMode,
+  masterScopeExpanded,
+  onToggleMasterScopeExpanded,
 }: TransportBarProps) {
   const [cyclePos, setCyclePos] = useState(0);
   const [showKeys, setShowKeys] = useState(false);
@@ -208,14 +227,45 @@ export function TransportBar({
           </div>
         </div>
 
-        {/* FT2 Master Output Oscilloscope */}
-        <Oscilloscope
-          getAnalyser={getMasterAnalyser}
-          active={playing}
-          color="#38e29d"
-          label="MASTER"
-          className="hidden h-8 w-28 md:block lg:w-36"
-        />
+        {/* FT2 Master Output Oscilloscope / Spectrum Bars + Expand toggle */}
+        <div className="hidden items-center gap-1 md:flex">
+          <Oscilloscope
+            getAnalyser={getMasterAnalyser}
+            active={playing && !masterScopeExpanded}
+            mode={masterScopeMode}
+            color="#38e29d"
+            label={masterScopeMode === "scope" ? "SCOPE" : "BARS"}
+            onClick={onToggleMasterScopeMode}
+            title="Click to toggle Master display: Oscilloscope / Spectrum Bars"
+            className={cn("h-8 w-28 lg:w-36", masterScopeExpanded && "opacity-50")}
+          />
+          <button
+            type="button"
+            onClick={onToggleMasterScopeExpanded}
+            className={cn(
+              "inline-flex h-8 w-7 cursor-pointer items-center justify-center rounded-xs border transition-colors",
+              masterScopeExpanded
+                ? "border-led-green/60 bg-led-green/15 text-led-green"
+                : "border-hairline bg-panel-raised text-muted hover:border-muted/60 hover:text-bone",
+            )}
+            title={
+              masterScopeExpanded
+                ? "Collapse full-width Master Analyzer"
+                : "Expand Master Analyzer full width"
+            }
+            aria-label={
+              masterScopeExpanded
+                ? "Collapse full-width Master Analyzer"
+                : "Expand Master Analyzer full width"
+            }
+          >
+            {masterScopeExpanded ? (
+              <Minimize2 className="size-3.5" />
+            ) : (
+              <Maximize2 className="size-3.5" />
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Right Tools: Global Drawer, Add Channel/Scene, Keymap */}

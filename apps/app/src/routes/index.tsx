@@ -6,13 +6,16 @@ import {
   type SongDocument,
 } from "@strack/schema";
 import { createFileRoute } from "@tanstack/react-router";
+import { Minimize2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CellFocusModal } from "@/components/CellFocusModal";
 import { GlobalDrawer } from "@/components/GlobalDrawer";
+import { Oscilloscope, type OscilloscopeMode } from "@/components/Oscilloscope";
 import { TrackerMatrix } from "@/components/TrackerMatrix";
 import { TransportBar } from "@/components/TransportBar";
 import { CHANNEL_PALETTE, createStarterSong } from "@/data/defaultSong";
 import { strackEngine, type EngineSnapshot } from "@/engine/strackEngine";
+import { cn } from "@/lib/cn";
 
 export const Route = createFileRoute("/")({
   component: TrackerWorkspacePage,
@@ -43,6 +46,9 @@ function TrackerWorkspacePage() {
   const [engineState, setEngineState] = useState<EngineSnapshot>(() => strackEngine.getSnapshot());
   const [globalOpen, setGlobalOpen] = useState(false);
   const [globalDirty, setGlobalDirty] = useState(false);
+  const [masterScopeMode, setMasterScopeMode] = useState<OscilloscopeMode>("scope");
+  const [masterScopeExpanded, setMasterScopeExpanded] = useState(false);
+  const getMasterAnalyser = useCallback(() => strackEngine.getMasterAnalyser(), []);
   const [dirtyCells, setDirtyCells] = useState<Record<string, boolean>>({});
   const [expandedCell, setExpandedCell] = useState<{
     channelId: string;
@@ -376,6 +382,12 @@ function TrackerWorkspacePage() {
         onAddScene={handleAddScene}
         canAddChannel={song.channels.length < 16}
         canAddScene={song.scenes.length < 32}
+        masterScopeMode={masterScopeMode}
+        onToggleMasterScopeMode={() =>
+          setMasterScopeMode((m) => (m === "scope" ? "bars" : "scope"))
+        }
+        masterScopeExpanded={masterScopeExpanded}
+        onToggleMasterScopeExpanded={() => setMasterScopeExpanded((v) => !v)}
       />
 
       <GlobalDrawer
@@ -387,6 +399,66 @@ function TrackerWorkspacePage() {
         onEvaluate={() => void handleEvaluateGlobal()}
         onTogglePlay={handleTogglePlay}
       />
+
+      {masterScopeExpanded && (
+        <section className="bevel-panel border-b-2 border-track-seam bg-panel px-3 py-2 sm:px-4">
+          <div className="mb-1.5 flex items-center justify-between font-mono text-[10px]">
+            <div className="flex items-center gap-2">
+              <span className="font-bold tracking-widest text-led-green uppercase">
+                MASTER ANALYZER
+              </span>
+              <div className="flex items-center rounded-xs border border-hairline bg-chassis p-0.5 text-[9px]">
+                <button
+                  type="button"
+                  onClick={() => setMasterScopeMode("scope")}
+                  className={cn(
+                    "cursor-pointer rounded-xs px-1.5 py-0.5 font-semibold transition-colors",
+                    masterScopeMode === "scope"
+                      ? "bg-led-green/20 text-led-green"
+                      : "text-muted hover:text-bone",
+                  )}
+                >
+                  SCOPE
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMasterScopeMode("bars")}
+                  className={cn(
+                    "cursor-pointer rounded-xs px-1.5 py-0.5 font-semibold transition-colors",
+                    masterScopeMode === "bars"
+                      ? "bg-led-green/20 text-led-green"
+                      : "text-muted hover:text-bone",
+                  )}
+                >
+                  BARS
+                </button>
+              </div>
+              <span className="hidden text-muted sm:inline">Click display to switch mode</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setMasterScopeExpanded(false)}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-xs border border-hairline bg-panel-raised px-2 py-0.5 text-[10px] text-muted transition-colors hover:border-muted/60 hover:text-bone"
+              title="Collapse Master Analyzer"
+            >
+              <Minimize2 className="size-3" />
+              <span>COLLAPSE</span>
+            </button>
+          </div>
+
+          <Oscilloscope
+            getAnalyser={getMasterAnalyser}
+            active={engineState.playing}
+            mode={masterScopeMode}
+            color="#38e29d"
+            label={masterScopeMode === "scope" ? "MASTER · SCOPE" : "MASTER · FFT BARS"}
+            onClick={() => setMasterScopeMode((m) => (m === "scope" ? "bars" : "scope"))}
+            title="Click to toggle Oscilloscope / Spectrum Bars"
+            className="h-24 w-full sm:h-28"
+          />
+        </section>
+      )}
 
       <TrackerMatrix
         song={song}
