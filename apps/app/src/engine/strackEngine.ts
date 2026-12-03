@@ -127,6 +127,11 @@ function applyChannelStripToHap(hap: HapLike, channel: ChannelStrip): HapLike {
   return withMixer;
 }
 
+export interface StereoMeterTap {
+  left: AnalyserNode;
+  right: AnalyserNode;
+}
+
 export class StrackEngine {
   private initPromise: Promise<void> | null = null;
   private sampleLoadPromise: Promise<void> | null = null;
@@ -160,6 +165,9 @@ export class StrackEngine {
   private scheduledLedTimers = new Set<number>();
   private masterAnalyser: AnalyserNode | null = null;
   private orbitAnalysers = new Map<number, { analyser: AnalyserNode; source: GainNode }>();
+  private masterMeter: { tap: StereoMeterTap; source: GainNode } | null = null;
+  private orbitMeters = new Map<number, { tap: StereoMeterTap; source: GainNode }>();
+  private appliedMasterGain: { node: GainNode; value: number } | null = null;
 
   constructor() {
     this.rootPattern = new Pattern((state) => this.queryRoot(state));
@@ -247,6 +255,85 @@ export class StrackEngine {
     return analyser;
   }
 
+  /**
+   * Splits a stereo bus into independent L/R analysers for console-style peak meters.
+   * Taps are passive (analysers have no downstream connection), so they never alter audio.
+   */
+  private createStereoTap(source: AudioNode): StereoMeterTap {
+    const ac = getAudioContext();
+    const splitter = ac.createChannelSplitter(2);
+    const left = ac.createAnalyser();
+    const right = ac.createAnalyser();
+    for (const analyser of [left, right]) {
+      analyser.fftSize = 1024;
+      analyser.smoothingTimeConstant = 0;
+    }
+    source.connect(splitter);
+    splitter.connect(left, 0);
+    splitter.connect(right, 1);
+    return { left, right };
+  }
+
+  /**
+   * Post-master-fader stereo meter tap on Superdough's final output stage.
+   */
+  getMasterMeter(): StereoMeterTap | null {
+    if (!this.snapshot.initialized) {
+      return null;
+    }
+    const destGain = getSuperdoughAudioController()?.output?.destinationGain;
+    if (!destGain) {
+      return null;
+    }
+    if (this.masterMeter?.source !== destGain) {
+      this.masterMeter = { tap: this.createStereoTap(destGain), source: destGain };
+    }
+    return this.masterMeter.tap;
+  }
+
+  /**
+   * Post-channel-fader stereo meter tap on a channel's orbit bus.
+   */
+  getOrbitMeter(orbit: number): StereoMeterTap | null {
+    if (!this.snapshot.initialized) {
+      return null;
+    }
+    const controller = getSuperdoughAudioController();
+    if (!controller) {
+      return null;
+    }
+    const orbitBus = controller.getOrbit(orbit);
+    const existing = this.orbitMeters.get(orbit);
+    if (existing?.source === orbitBus.output) {
+      return existing.tap;
+    }
+    const tap = this.createStereoTap(orbitBus.output);
+    this.orbitMeters.set(orbit, { tap, source: orbitBus.output });
+    return tap;
+  }
+
+  /**
+   * Applies the song's master fader to Superdough's final destination gain stage.
+   * Uses a short smoothing ramp so fader moves never zipper or click.
+   */
+  private applyMasterGain(): void {
+    if (!this.snapshot.initialized || !this.song) {
+      return;
+    }
+    const destGain = getSuperdoughAudioController()?.output?.destinationGain;
+    if (!destGain) {
+      return;
+    }
+    const target = Math.max(0, Math.min(2, this.song.masterGain));
+    if (this.appliedMasterGain?.node === destGain && this.appliedMasterGain.value === target) {
+      return;
+    }
+    this.appliedMasterGain = { node: destGain, value: target };
+    const now = destGain.context.currentTime;
+    destGain.gain.cancelScheduledValues(now);
+    destGain.gain.setTargetAtTime(target, now, 0.012);
+  }
+
   private emitSnapshot() {
     const pendingObj: Record<string, PendingSwitch> = {};
     for (const [chId, sw] of this.pendingSwitches.entries()) {
@@ -322,6 +409,7 @@ export class StrackEngine {
       ]);
 
       this.snapshot = { ...this.snapshot, initialized: true };
+      this.applyMasterGain();
       this.emitSnapshot();
     })();
 
@@ -391,6 +479,7 @@ export class StrackEngine {
     if (this.scheduler) {
       this.scheduler.setCps(this.bpmToCps(song.bpm));
     }
+    this.applyMasterGain();
   }
 
   /**

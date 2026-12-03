@@ -5,32 +5,6 @@ import { Oscilloscope } from "@/components/Oscilloscope";
 import { strackEngine } from "@/engine/strackEngine";
 import { cn } from "@/lib/cn";
 
-const MIN_LPF = 80;
-const MAX_LPF = 20000;
-
-function lpfToSlider(hz: number): number {
-  const clamped = Math.max(MIN_LPF, Math.min(MAX_LPF, hz));
-  return Math.log(clamped / MIN_LPF) / Math.log(MAX_LPF / MIN_LPF);
-}
-
-function sliderToLpf(pos: number): number {
-  const clamped = Math.max(0, Math.min(1, pos));
-  if (clamped >= 0.99) return MAX_LPF;
-  return Math.round(MIN_LPF * Math.pow(MAX_LPF / MIN_LPF, clamped));
-}
-
-function formatLpf(hz: number): string {
-  if (hz >= 19900) return "OPEN";
-  if (hz >= 1000) return `${(hz / 1000).toFixed(1)}k`;
-  return `${Math.round(hz)}`;
-}
-
-function formatPan(pan: number): string {
-  if (Math.abs(pan - 0.5) < 0.02) return "C";
-  const pct = Math.round((pan - 0.5) * 200);
-  return pct < 0 ? `L${Math.abs(pct)}` : `R${pct}`;
-}
-
 function ChannelActivityLed({ channelId, color }: { channelId: string; color: string }) {
   const dotRef = useRef<HTMLSpanElement | null>(null);
   const fadeTimerRef = useRef<number | null>(null);
@@ -81,9 +55,9 @@ interface ChannelHeaderProps {
   anySolo: boolean;
   canDelete: boolean;
   onUpdate: (patch: Partial<ChannelStrip>) => void;
-  onToggleMute: () => void;
-  onToggleSolo: () => void;
   onDelete: () => void;
+  /** Compact Mute/Solo pads, shown when the mixer console is collapsed. */
+  muteSolo?: { onToggleMute: () => void; onToggleSolo: () => void };
 }
 
 export function ChannelHeader({
@@ -93,12 +67,10 @@ export function ChannelHeader({
   anySolo,
   canDelete,
   onUpdate,
-  onToggleMute,
-  onToggleSolo,
   onDelete,
+  muteSolo,
 }: ChannelHeaderProps) {
   const isAudible = anySolo ? channel.solo : !channel.muted;
-  const shortcutNum = index < 8 ? index + 1 : null;
   const getOrbitAnalyser = useCallback(
     () => strackEngine.getOrbitAnalyser(channel.orbit),
     [channel.orbit],
@@ -137,6 +109,39 @@ export function ChannelHeader({
           )}
         />
 
+        {muteSolo && (
+          <div className="flex items-center gap-0.5">
+            <button
+              type="button"
+              onClick={muteSolo.onToggleMute}
+              aria-pressed={channel.muted}
+              className={cn(
+                "flex size-5 cursor-pointer items-center justify-center rounded-xs border font-mono text-[9px] font-bold transition-colors",
+                channel.muted
+                  ? "border-led-red/70 bg-led-red/20 text-led-red"
+                  : "border-hairline bg-panel-raised text-muted hover:text-bone",
+              )}
+              title={index < 8 ? `Mute channel (Alt+${index + 1})` : "Mute channel"}
+            >
+              M
+            </button>
+            <button
+              type="button"
+              onClick={muteSolo.onToggleSolo}
+              aria-pressed={channel.solo}
+              className={cn(
+                "flex size-5 cursor-pointer items-center justify-center rounded-xs border font-mono text-[9px] font-bold transition-colors",
+                channel.solo
+                  ? "border-led-amber/80 bg-led-amber/20 text-led-amber"
+                  : "border-hairline bg-panel-raised text-muted hover:text-bone",
+              )}
+              title={index < 8 ? `Solo channel (Shift+Alt+${index + 1})` : "Solo channel"}
+            >
+              S
+            </button>
+          </div>
+        )}
+
         <span
           className="rounded-xs border border-hairline/80 bg-chassis px-1 py-0.5 font-mono text-[9px] text-muted tabular-nums"
           title={`Default audio orbit ${channel.orbit}`}
@@ -165,102 +170,8 @@ export function ChannelHeader({
         color={channel.color}
         label={`CH ${String(index + 1).padStart(2, "0")}`}
         badge={channel.muted ? "MUTE" : !isAudible ? "DIM" : undefined}
-        className="h-11 w-full"
+        className="h-12 w-full"
       />
-
-      {/* Row 2: Tactile Mute / Solo Hardware Pads */}
-      <div className="flex items-center gap-1.5">
-        <button
-          type="button"
-          onClick={onToggleMute}
-          className={cn(
-            "flex h-6 flex-1 cursor-pointer items-center justify-center gap-1 rounded border font-mono text-[10px] font-bold tracking-wider transition-all",
-            channel.muted
-              ? "border-led-red/70 bg-led-red/20 text-led-red shadow-[0_0_10px_rgba(242,95,92,0.2)]"
-              : "border-hairline bg-panel-raised text-muted hover:border-muted/50 hover:text-bone",
-          )}
-          title={shortcutNum ? `Mute channel (Alt+${shortcutNum})` : "Mute channel"}
-        >
-          <span>M</span>
-          {shortcutNum && <span className="text-[9px] font-normal opacity-60">⌥{shortcutNum}</span>}
-        </button>
-
-        <button
-          type="button"
-          onClick={onToggleSolo}
-          className={cn(
-            "flex h-6 flex-1 cursor-pointer items-center justify-center gap-1 rounded border font-mono text-[10px] font-bold tracking-wider transition-all",
-            channel.solo
-              ? "border-led-amber/80 bg-led-amber/20 text-led-amber shadow-[0_0_10px_rgba(246,183,60,0.22)]"
-              : "border-hairline bg-panel-raised text-muted hover:border-muted/50 hover:text-bone",
-          )}
-          title={shortcutNum ? `Solo channel (Shift+Alt+${shortcutNum})` : "Solo channel"}
-        >
-          <span>S</span>
-          {shortcutNum && (
-            <span className="text-[9px] font-normal opacity-60">⇧⌥{shortcutNum}</span>
-          )}
-        </button>
-      </div>
-
-      {/* Row 3: Compact Mixer Controls (Postgain, LPF, Pan) */}
-      <div className="space-y-1.5 pt-0.5 font-mono text-[10px]">
-        {/* GAIN (.postgain) */}
-        <label className="flex items-center gap-2">
-          <span className="w-7 text-muted">VOL</span>
-          <input
-            type="range"
-            min={0}
-            max={1.5}
-            step={0.01}
-            value={channel.gain}
-            onChange={(e) => onUpdate({ gain: Number(e.target.value) })}
-            onDoubleClick={() => onUpdate({ gain: 1 })}
-            className="tracker-slider flex-1"
-            style={{ accentColor: channel.color }}
-            title="Channel Gain (.postgain) — double-click to reset to 1.00"
-          />
-          <span className="w-8 text-right text-bone/90 tabular-nums">
-            {Math.round(channel.gain * 100)}%
-          </span>
-        </label>
-
-        {/* LPF Cutoff */}
-        <label className="flex items-center gap-2">
-          <span className="w-7 text-muted">LPF</span>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.005}
-            value={lpfToSlider(channel.lpf)}
-            onChange={(e) => onUpdate({ lpf: sliderToLpf(Number(e.target.value)) })}
-            onDoubleClick={() => onUpdate({ lpf: MAX_LPF })}
-            className="tracker-slider flex-1"
-            style={{ accentColor: channel.color }}
-            title="Low-pass filter cutoff — double-click to open (20kHz)"
-          />
-          <span className="w-8 text-right text-bone/90 tabular-nums">{formatLpf(channel.lpf)}</span>
-        </label>
-
-        {/* PAN */}
-        <label className="flex items-center gap-2">
-          <span className="w-7 text-muted">PAN</span>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.01}
-            value={channel.pan}
-            onChange={(e) => onUpdate({ pan: Number(e.target.value) })}
-            onDoubleClick={() => onUpdate({ pan: 0.5 })}
-            className="tracker-slider flex-1"
-            style={{ accentColor: channel.color }}
-            title="Stereo pan — double-click to center"
-          />
-          <span className="w-8 text-right text-bone/90 tabular-nums">{formatPan(channel.pan)}</span>
-        </label>
-      </div>
     </div>
   );
 }

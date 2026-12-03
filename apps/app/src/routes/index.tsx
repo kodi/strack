@@ -48,6 +48,7 @@ function TrackerWorkspacePage() {
   const [globalDirty, setGlobalDirty] = useState(false);
   const [masterScopeMode, setMasterScopeMode] = useState<OscilloscopeMode>("scope");
   const [masterScopeExpanded, setMasterScopeExpanded] = useState(false);
+  const [mixerOpen, setMixerOpen] = useState(true);
   const getMasterAnalyser = useCallback(() => strackEngine.getMasterAnalyser(), []);
   const [dirtyCells, setDirtyCells] = useState<Record<string, boolean>>({});
   const [expandedCell, setExpandedCell] = useState<{
@@ -90,6 +91,10 @@ function TrackerWorkspacePage() {
 
   const handleBpmChange = useCallback((bpm: number) => {
     setSong((prev) => ({ ...prev, bpm }));
+  }, []);
+
+  const handleMasterGainChange = useCallback((masterGain: number) => {
+    setSong((prev) => ({ ...prev, masterGain }));
   }, []);
 
   const handleQuantizeChange = useCallback((quantize: QuantizeCycles) => {
@@ -388,6 +393,8 @@ function TrackerWorkspacePage() {
         }
         masterScopeExpanded={masterScopeExpanded}
         onToggleMasterScopeExpanded={() => setMasterScopeExpanded((v) => !v)}
+        mixerOpen={mixerOpen}
+        onToggleMixer={() => setMixerOpen((v) => !v)}
       />
 
       <GlobalDrawer
@@ -476,6 +483,8 @@ function TrackerWorkspacePage() {
         onEvaluateCell={(channelId, sceneId) => void handleEvaluateCell(channelId, sceneId)}
         onExpandCell={(channelId, sceneId) => setExpandedCell({ channelId, sceneId })}
         onTogglePlay={handleTogglePlay}
+        mixerOpen={mixerOpen}
+        onMasterGainChange={handleMasterGainChange}
       />
 
       {/* Footer: Strudel AGPL Attribution + Shortcut Strip */}

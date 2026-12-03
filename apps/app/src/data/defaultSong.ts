@@ -27,6 +27,7 @@ export function createStarterSong(): SongDocument {
     title: "NIGHT DRIVE 124",
     bpm: 124,
     quantize: 1,
+    masterGain: 1,
     globalCode: `// Global setup shared across all cells
 // Use samples(...), shared scales, chords, or helper functions here
 const rootScale = "C:minor"

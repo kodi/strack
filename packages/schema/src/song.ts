@@ -41,6 +41,8 @@ export const songDocumentSchema = z.object({
   title: z.string().min(1).max(100),
   bpm: z.number().min(20).max(300).default(120),
   quantize: quantizeCyclesSchema.default(1),
+  /** Master bus gain (linear, applied on the final output stage). 1 = 0 dB, 2 ≈ +6 dB. */
+  masterGain: z.number().min(0).max(2).default(1),
   globalCode: z.string().default(""),
   channels: z.array(channelStripSchema).min(1).max(16),
   scenes: z.array(sceneRowSchema).min(1).max(32),

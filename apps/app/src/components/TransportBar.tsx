@@ -8,6 +8,7 @@ import {
   Minimize2,
   Play,
   Plus,
+  SlidersVertical,
   Square,
   Volume2,
 } from "lucide-react";
@@ -46,6 +47,8 @@ interface TransportBarProps {
   onToggleMasterScopeMode: () => void;
   masterScopeExpanded: boolean;
   onToggleMasterScopeExpanded: () => void;
+  mixerOpen: boolean;
+  onToggleMixer: () => void;
 }
 
 export function TransportBar({
@@ -71,6 +74,8 @@ export function TransportBar({
   onToggleMasterScopeMode,
   masterScopeExpanded,
   onToggleMasterScopeExpanded,
+  mixerOpen,
+  onToggleMixer,
 }: TransportBarProps) {
   const [cyclePos, setCyclePos] = useState(0);
   const [showKeys, setShowKeys] = useState(false);
@@ -290,6 +295,22 @@ export function TransportBar({
           )}
           {hasGlobalError && <span className="size-1.5 rounded-full bg-led-red" />}
           {globalOpen ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleMixer}
+          aria-pressed={mixerOpen}
+          className={cn(
+            "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded border px-2.5 font-mono text-[11px] font-medium transition-colors",
+            mixerOpen
+              ? "border-led-green/50 bg-led-green/10 text-led-green"
+              : "border-hairline bg-panel-raised text-muted hover:text-bone",
+          )}
+          title={mixerOpen ? "Hide mixer console" : "Show mixer console"}
+        >
+          <SlidersVertical className="size-3.5" />
+          <span className="hidden sm:inline">MIXER</span>
         </button>
 
         <button

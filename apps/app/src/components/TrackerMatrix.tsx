@@ -3,6 +3,7 @@ import { AlertTriangle, Maximize2, Play, Square, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ChannelHeader } from "@/components/ChannelHeader";
 import { CodeCellEditor } from "@/components/CodeCellEditor";
+import { ChannelMixerStrip, MasterMixerStrip } from "@/components/mixer/MixerStrips";
 import type { EngineSnapshot } from "@/engine/strackEngine";
 import { cn } from "@/lib/cn";
 
@@ -22,6 +23,8 @@ interface TrackerMatrixProps {
   onEvaluateCell: (channelId: string, sceneId: string) => void;
   onExpandCell: (channelId: string, sceneId: string) => void;
   onTogglePlay: () => void;
+  mixerOpen: boolean;
+  onMasterGainChange: (gain: number) => void;
 }
 
 export function TrackerMatrix({
@@ -40,15 +43,22 @@ export function TrackerMatrix({
   onEvaluateCell,
   onExpandCell,
   onTogglePlay,
+  mixerOpen,
+  onMasterGainChange,
 }: TrackerMatrixProps) {
   const [focusedCellKey, setFocusedCellKey] = useState<string | null>(null);
   const anySolo = song.channels.some((ch) => ch.solo);
 
   const gridTemplateColumns = `168px repeat(${song.channels.length}, minmax(248px, 1fr))`;
+  // header · scene rows · flexible spacer · mixer console (sticky bottom)
+  const gridTemplateRows = `auto repeat(${song.scenes.length}, auto) 1fr${mixerOpen ? " auto" : ""}`;
 
   return (
     <div className="min-h-0 flex-1 overflow-auto bg-chassis">
-      <div className="inline-grid min-w-full" style={{ gridTemplateColumns }}>
+      <div
+        className="inline-grid min-h-full min-w-full"
+        style={{ gridTemplateColumns, gridTemplateRows }}
+      >
         {/* Top-left Corner Cell (Sticky both axes) */}
         <div className="bevel-panel sticky top-0 left-0 z-20 flex flex-col justify-between border-r-2 border-b-2 border-r-[#434c61] border-b-track-seam bg-panel p-2.5 font-mono">
           <div className="flex items-center justify-between text-[10px] font-bold tracking-widest text-bone/80 uppercase">
@@ -77,9 +87,15 @@ export function TrackerMatrix({
               anySolo={anySolo}
               canDelete={song.channels.length > 1}
               onUpdate={(patch) => onUpdateChannel(channel.id, patch)}
-              onToggleMute={() => onToggleMute(channel.id)}
-              onToggleSolo={() => onToggleSolo(channel.id)}
               onDelete={() => onDeleteChannel(channel.id)}
+              muteSolo={
+                mixerOpen
+                  ? undefined
+                  : {
+                      onToggleMute: () => onToggleMute(channel.id),
+                      onToggleSolo: () => onToggleSolo(channel.id),
+                    }
+              }
             />
           </div>
         ))}
@@ -334,6 +350,35 @@ export function TrackerMatrix({
             </div>
           );
         })}
+
+        {/* Flexible spacer: keeps the mixer docked to the bottom when there are few rows */}
+        <div aria-hidden="true" style={{ gridColumn: "1 / -1" }} />
+
+        {/* Mixer Console Row (sticky bottom, column-aligned with channels) */}
+        {mixerOpen && (
+          <>
+            <div className="sticky bottom-0 left-0 z-20">
+              <MasterMixerStrip
+                gain={song.masterGain}
+                onGainChange={onMasterGainChange}
+                playing={engineState.playing}
+              />
+            </div>
+            {song.channels.map((channel, idx) => (
+              <div key={`mix-${channel.id}`} className="sticky bottom-0 z-10">
+                <ChannelMixerStrip
+                  channel={channel}
+                  index={idx}
+                  playing={engineState.playing}
+                  anySolo={anySolo}
+                  onUpdate={(patch) => onUpdateChannel(channel.id, patch)}
+                  onToggleMute={() => onToggleMute(channel.id)}
+                  onToggleSolo={() => onToggleSolo(channel.id)}
+                />
+              </div>
+            ))}
+          </>
+        )}
       </div>
     </div>
   );
