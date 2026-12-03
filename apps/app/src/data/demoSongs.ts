@@ -145,6 +145,138 @@ note(chords)
   };
 }
 
+/** Dark psy-tinged trance in D phrygian: i – bVI – iv – bII, galloping psy bass, brooding hook. */
+export function createDarkEuphoriaSong(): SongDocument {
+  const drums = "ch-drums";
+  const bass = "ch-bass";
+  const pads = "ch-pads";
+  const lead = "ch-lead";
+
+  const intro = "sc-intro";
+  const breakdown = "sc-breakdown";
+  const drop = "sc-drop";
+
+  return {
+    version: 1,
+    id: "demo-dark-euphoria",
+    title: "DARK EUPHORIA 138",
+    bpm: 138,
+    quantize: 1,
+    masterGain: 1,
+    mixerCode: `// MIXER: edit here or with the faders, both stay in sync. ⌘↵ applies.
+// gain in dB · pan -1 (L) … 1 (R) · lpf in Hz (20000 = open)
+// Any value can be a pattern, e.g. gain: sine.range(-12, -3).slow(8) or lpf: "<800 4000>"
+mixer({
+  master: { gain: 0 },
+  drums: { gain: -5.2 },
+  bass: { gain: -1.9 },
+  // Dark brooding filter sweep over 16 bars
+  supersaw: { gain: -3.4, lpf: sine.range(450, 2600).slow(16) },
+  hook: { gain: -2.5 },
+})
+`,
+    globalCode: `// Shared harmony: D phrygian, i – bVI – iv – bII (one chord per bar)
+const roots = "<d2 bb1 g1 eb2>"
+const chords = "<[d3,f3,a3,d4] [d3,f3,bb3,d4] [d3,g3,bb3,d4] [eb3,g3,bb3,eb4]>"
+// Drop chord variation: shifts the top voice on the second half of each bar
+const dropChords = "<[[d3,f3,a3,d4] [d3,f3,a3,eb4]] [[d3,f3,bb3,d4] [d3,f3,bb3,c4]] [[d3,g3,bb3,d4] [d3,g3,bb3,f4]] [[eb3,g3,bb3,eb4] [eb3,g3,bb3,d4]]>"
+// Dark Phrygian hook (D3:phrygian scale degrees: 7 = D4, 8 = Eb4)
+const hook = "<[7 8 7 4 7 8 9 7] [5 7 5 2 5 7 8 5] [6 5 3 5 7 5 3 2] [8 7 4 8 ~ 7 8 4]>"`,
+    channels: [
+      strip(drums, "DRUMS", CHANNEL_PALETTE[0], 0, 0.55, drop),
+      strip(bass, "BASS", CHANNEL_PALETTE[1], 1, 0.8, drop),
+      strip(pads, "SUPERSAW", CHANNEL_PALETTE[4], 2, 0.68, drop),
+      strip(lead, "HOOK", CHANNEL_PALETTE[3], 3, 0.75, drop),
+    ],
+    scenes: [
+      { id: intro, name: "01 INTRO" },
+      { id: breakdown, name: "02 BREAKDOWN" },
+      { id: drop, name: "03 DROP" },
+    ],
+    cells: {
+      [cellKey(drums, intro)]: `stack(
+  s("bd*4"),
+  s("[~ oh]*4").gain(.28),
+  s("hh*16").gain(".1 .2 .14 .24")
+).bank("RolandTR909")`,
+      [cellKey(bass, intro)]: `// Warm sine-sub trance gallop on every 4/4 beat
+stack(
+  note(roots).s("sine").gain(.68),
+  note(roots).s("triangle").lpf(sine.range(200, 480).slow(8)).gain(.28)
+).struct("[x ~ x x]*4")
+  .attack(.004).decay(.12).sustain(.04).release(.025)`,
+      [cellKey(pads, intro)]: `note(chords)
+  .s("supersaw")
+  .lpf(sine.range(350, 1100).slow(8))
+  .attack(.35).release(.9)
+  .room(.6)
+  .gain(.24)`,
+      [cellKey(lead, intro)]: ``,
+
+      [cellKey(drums, breakdown)]: `// Tension snare roll building into the dark drop
+s("sd*<4 8 16 32>")
+  .bank("RolandTR909")
+  .lpf(3200)
+  .gain(saw.range(.1, .5).slow(4))
+  .room(.5)`,
+      [cellKey(bass, breakdown)]: `note(roots)
+  .s("sine")
+  .attack(.2).release(.8)
+  .gain(.55)`,
+      [cellKey(pads, breakdown)]: `note(chords)
+  .s("supersaw")
+  .attack(.6).release(1.6)
+  .lpf(1600)
+  .room(.85)
+  .gain(.24)`,
+      [cellKey(lead, breakdown)]: `n(hook)
+  .scale("D3:phrygian")
+  .s("sawtooth")
+  .lpf(950).lpq(4)
+  .lpenv(2).lpdecay(.16)
+  .decay(.28).sustain(.2)
+  .delay(.35).delaysync(3/16).delayfeedback(.45)
+  .room(.75)
+  .gain(.48)`,
+
+      [cellKey(drums, drop)]: `stack(
+  s("bd*4"),
+  s("~ cp ~ cp").gain(.55),
+  s("[~ oh]*4").gain(.38),
+  s("hh*16").gain(".12 .22 .15 .28")
+).bank("RolandTR909")
+  .room(.12)`,
+      [cellKey(bass, drop)]: `// Full, round sine-sub trance gallop (DUM - da-da on every beat)
+stack(
+  note(roots).s("sine").gain(.74),
+  note(roots).s("triangle").lpf(380).lpenv(1.2).lpdecay(.055).gain(.32)
+).struct("[x ~ x x]*4")
+  .attack(.004).decay(.13).sustain(.04).release(.025)`,
+      [cellKey(pads, drop)]: `// Dark trance gate: longer breathing gaps + shifting top-note tension
+note(dropChords)
+  .s("supersaw")
+  .struct("<[[x ~ x ~] [~ ~ x x] [~ ~ x ~] [~ ~ ~ ~]] [[x ~ x ~] [~ ~ ~ ~] [x ~ x x] [~ ~ x ~]]>")
+  .decay(.16).sustain(.12)
+  .lpf(2000).lpq(3)
+  .delay(.3).delaysync(3/16).delayfeedback(.38)
+  .room(.5)
+  .gain(.24)`,
+      [cellKey(lead, drop)]:
+        `// Dark Phrygian acid hook (lower octave, resonant saw + subtle FM bite)
+n(hook)
+  .scale("D3:phrygian")
+  .s("sawtooth")
+  .fm(1.2).fmh(2)
+  .lpf(sine.range(700, 1900).slow(8)).lpq(7)
+  .lpenv(2.2).lpdecay(.12)
+  .decay(.18).sustain(.18)
+  .delay(.3).delaysync(3/16).delayfeedback(.4)
+  .room(.5)
+  .gain(.46)`,
+    },
+  };
+}
+
 /** Swung lo-fi groove: ii – V – I – VI in C, Rhodes comping, vibraphone melody. */
 export function createSundayTapeSong(): SongDocument {
   const drums = "ch-drums";
@@ -270,6 +402,15 @@ export const DEMO_SONGS: ReadonlyArray<DemoSongEntry> = [
     style: "EURO TRANCE",
     blurb: "Happy D-major hook, rolling offbeat bass, gated supersaws. Intro → breakdown → drop.",
     create: createEuphoriaSong,
+  },
+  {
+    key: "dark-euphoria",
+    title: "DARK EUPHORIA 138",
+    bpm: 138,
+    style: "DARK TRANCE",
+    blurb:
+      "Dark D-phrygian acid hook, galloping psy bass, brooding gated supersaws. Intro → breakdown → drop.",
+    create: createDarkEuphoriaSong,
   },
   {
     key: "night-drive",
