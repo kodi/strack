@@ -50,7 +50,7 @@ function TrackerShellPage() {
         <div className="w-full max-w-4xl space-y-6">
           <div className="space-y-2 text-center">
             <p className="font-mono text-xs tracking-widest text-led-amber uppercase">
-              Build in public · AGPL-3.0
+              Open Source · AGPL-3.0
             </p>
             <h1 className="font-mono text-3xl font-bold tracking-tight text-bone sm:text-4xl">
               Tracker-style live coding for Strudel.
