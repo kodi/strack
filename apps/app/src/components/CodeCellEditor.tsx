@@ -1,11 +1,14 @@
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { javascript } from "@codemirror/lang-javascript";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
-import { EditorState, Prec } from "@codemirror/state";
+import { Annotation, EditorState, Prec } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers, placeholder as cmPlaceholder } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/cn";
+
+/** Marks document changes pushed in from the `value` prop, so they don't echo back via onChange. */
+const externalChange = Annotation.define<boolean>();
 
 const hardwareHighlight = HighlightStyle.define([
   { tag: tags.comment, color: "#5e6778", fontStyle: "italic" },
@@ -141,7 +144,7 @@ export function CodeCellEditor({
       ),
       keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
       EditorView.updateListener.of((update) => {
-        if (update.docChanged) {
+        if (update.docChanged && !update.transactions.some((tr) => tr.annotation(externalChange))) {
           onChangeRef.current(update.state.doc.toString());
         }
         if (update.focusChanged) {
@@ -182,8 +185,20 @@ export function CodeCellEditor({
     if (!view) return;
     const current = view.state.doc.toString();
     if (value !== current) {
+      // Replace only the changed span (e.g. one number rewritten by a fader move)
+      // so the cursor, selection and undo history around it survive.
+      let start = 0;
+      const maxStart = Math.min(current.length, value.length);
+      while (start < maxStart && current[start] === value[start]) start++;
+      let endCur = current.length;
+      let endVal = value.length;
+      while (endCur > start && endVal > start && current[endCur - 1] === value[endVal - 1]) {
+        endCur--;
+        endVal--;
+      }
       view.dispatch({
-        changes: { from: 0, to: current.length, insert: value },
+        changes: { from: start, to: endCur, insert: value.slice(start, endVal) },
+        annotations: externalChange.of(true),
       });
     }
   }, [value]);

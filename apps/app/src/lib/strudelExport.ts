@@ -1,4 +1,5 @@
 import { cellKey, type ChannelStrip, type SongDocument } from "@strack/schema";
+import { channelLabels, mixerExpressions, type MixerParam } from "@/lib/mixerCode";
 
 /**
  * Generates standalone code for the Strudel REPL (strudel.cc) from a Strack song.
@@ -7,53 +8,9 @@ import { cellKey, type ChannelStrip, type SongDocument } from "@strack/schema";
  *   mutes any label that starts with `_`, which mirrors Strack's Mute / Solo state.
  * - Every scene of a channel is kept in an array, indexed by a `SCENE` constant, so the
  *   whole arrangement survives the export and scenes can be switched by editing one number.
- * - The channel strip is appended as `.postgain() / .lpf() / .pan() / .orbit()`.
+ * - The channel strip is appended as `.postgain() / .lpf() / .pan() / .orbit()`. Values automated
+ *   by patterns in the MIXER code are exported as those patterns, converted to Strudel units.
  */
-
-const RESERVED = new Set([
-  "break",
-  "case",
-  "catch",
-  "class",
-  "const",
-  "continue",
-  "default",
-  "delete",
-  "do",
-  "else",
-  "export",
-  "for",
-  "function",
-  "if",
-  "import",
-  "in",
-  "let",
-  "new",
-  "return",
-  "switch",
-  "this",
-  "throw",
-  "try",
-  "var",
-  "void",
-  "while",
-  "with",
-  "yield",
-]);
-
-function labelFor(channel: ChannelStrip, index: number, taken: Set<string>): string {
-  let base = channel.name
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, "_")
-    .replace(/^_+|_+$/g, "");
-  if (!base) base = `ch${index + 1}`;
-  if (/^\d/.test(base)) base = `ch_${base}`;
-  if (RESERVED.has(base)) base = `${base}_ch`;
-  let label = base;
-  for (let n = 2; taken.has(label); n++) label = `${base}_${n}`;
-  taken.add(label);
-  return label;
-}
 
 function isBlank(code: string): boolean {
   return !code
@@ -73,12 +30,24 @@ function round(n: number, digits = 3): string {
   return String(Number(n.toFixed(digits)));
 }
 
-function stripChain(channel: ChannelStrip, masterGain: number): string {
+function stripChain(
+  channel: ChannelStrip,
+  masterGain: number,
+  automated: Partial<Record<MixerParam, string>>,
+): string {
   const parts: string[] = [];
   const gain = channel.gain * masterGain;
-  if (Math.abs(gain - 1) > 0.001) parts.push(`.postgain(${round(gain)})`);
-  if (channel.lpf < 19900) parts.push(`.lpf(${Math.round(channel.lpf)})`);
-  if (Math.abs(channel.pan - 0.5) > 0.005) parts.push(`.pan(${round(channel.pan)})`);
+  if (automated.gain) {
+    // MIXER gain is in dB; postgain is linear (master folded in)
+    const master = Math.abs(masterGain - 1) > 0.001 ? ` * ${round(masterGain)}` : "";
+    parts.push(`.postgain(reify(${automated.gain}).fmap((db) => 10 ** (db / 20)${master}))`);
+  } else if (Math.abs(gain - 1) > 0.001) {
+    parts.push(`.postgain(${round(gain)})`);
+  }
+  if (automated.lpf) parts.push(`.lpf(${automated.lpf})`);
+  else if (channel.lpf < 19900) parts.push(`.lpf(${Math.round(channel.lpf)})`);
+  if (automated.pan) parts.push(`.pan(reify(${automated.pan}).fmap((p) => (p + 1) / 2))`);
+  else if (Math.abs(channel.pan - 0.5) > 0.005) parts.push(`.pan(${round(channel.pan)})`);
   parts.push(`.orbit(${channel.orbit})`);
   return parts.join("");
 }
@@ -116,9 +85,10 @@ export function songToStrudelCode(song: SongDocument): string {
     out.push(`const SCENE = ${defaultScene}`);
   }
 
-  const taken = new Set<string>();
+  const labels = channelLabels(song.channels);
+  const automation = mixerExpressions(song.mixerCode);
   song.channels.forEach((channel, chIndex) => {
-    const label = labelFor(channel, chIndex, taken);
+    const label = labels.get(channel.id) ?? `ch${chIndex + 1}`;
     const audible = (anySolo ? channel.solo : !channel.muted) && channel.activeSceneId !== null;
     const index = sharedScene ? "SCENE" : String(activeIndexes[chIndex] ?? 0);
 
@@ -132,7 +102,7 @@ export function songToStrudelCode(song: SongDocument): string {
     out.push(`// T${String(chIndex + 1).padStart(2, "0")} ${channel.name}`);
     out.push(`${audible ? "" : "_"}${label}: [`);
     out.push(options.join(",\n"));
-    out.push(`][${index}]${stripChain(channel, song.masterGain)}`);
+    out.push(`][${index}]${stripChain(channel, song.masterGain, automation.get(label) ?? {})}`);
   });
 
   return `${out.join("\n")}\n`;

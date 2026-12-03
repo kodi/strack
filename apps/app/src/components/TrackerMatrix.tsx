@@ -371,6 +371,7 @@ export function TrackerMatrix({
                   index={idx}
                   playing={engineState.playing}
                   anySolo={anySolo}
+                  automation={engineState.automation[channel.id]}
                   onUpdate={(patch) => onUpdateChannel(channel.id, patch)}
                   onToggleMute={() => onToggleMute(channel.id)}
                   onToggleSolo={() => onToggleSolo(channel.id)}

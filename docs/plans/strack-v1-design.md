@@ -66,11 +66,20 @@
   - `pnpm build` and `pnpm check` (`oxlint`, `oxfmt`, `tsgo`) pass with 0 warnings / 0 errors.
   - Deployed to production Cloudflare Worker `strack` at **`https://strack.fm`** (Version `88bc9e40-00bf-44c4-8d84-80451901f055`); verified `HTTP/2 200` on `/` and `/api/health`.
 
-### Slice 2 — Local-First Persistence, Starter Demos & Interop (`In Review`)
+### Slice 2 — Local-First Persistence, Starter Demos & Interop (`Done`)
 - 2–3 musical starter demo songs (multi-channel, multi-scene).
 - `localStorage` auto-save + multi-song local library drawer (create, load, duplicate, delete).
 - `.strack.json` file import/export validated against `songDocumentSchema`.
 - URL-hash sharing (compressed `SongDocument` in `#...`) and **Export to standard Strudel code** (`stack(...)` generator).
+
+### Slice 2.1 — Mixer as Code (`Done`)
+- MIXER tab in the Global drawer: `mixer({ master: { gain }, <channel>: { gain, pan, lpf } })` in dB / -1..1 / Hz, keyed by channel labels derived from names (same labels as the Strudel export; `master` reserved).
+- Two-way sync: ⌘↵ / APPLY moves the strips (and runs on PLAY, like cells compile); GUI moves rewrite only the affected numeric literal via an `acorn` AST (comments and hand-written code survive); renames/deletes update keys. Songs without a stored block show code generated from the strips (`song.mixerCode` empty = derived).
+- Automation: any channel value can be a pattern/signal (`sine.range(...)`, `"<-6 0>"`), sampled per hap at its onset; faders/knobs follow live with an AUTO marker; grabbing a control releases that automation until the code is applied again. Master gain stays static (it drives `destinationGain`, not haps).
+- Fault isolation: a broken MIXER block shows an inline error and keeps the last valid mix and automation running.
+- Strudel export emits automated values as patterns (`.postgain(reify(expr).fmap(db => 10 ** (db / 20)))`, `.pan(...)`, `.lpf(expr)`).
+- **Verified (Chrome, isolated profile):** generated/derived block, GUI→code literal rewrite, code→GUI apply incl. pan, live `lpf` sweep + `"<-6 0>"` gain automation, automation release on grab, unknown-channel error with playback continuing, rename + delete key sync, `pnpm check` + `pnpm build`.
+- Also fixed: transport cycle LCD re-rendered every animation frame (React "maximum update depth" under load); it now updates only when the displayed beat changes.
 
 ### Slice 3 — Optional GitHub OAuth (Better Auth) & Cloudflare D1 Cloud Library (`Planned`)
 - Provision Cloudflare D1 database, bind in `apps/app/wrangler.jsonc`, and add Drizzle migrations (Better Auth + `songs` tables).

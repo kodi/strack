@@ -9,7 +9,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Minimize2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CellFocusModal } from "@/components/CellFocusModal";
-import { GlobalDrawer } from "@/components/GlobalDrawer";
+import { GlobalDrawer, type DrawerTab } from "@/components/GlobalDrawer";
 import { LibraryDrawer } from "@/components/LibraryDrawer";
 import { Oscilloscope, type OscilloscopeMode } from "@/components/Oscilloscope";
 import { ShareModal } from "@/components/ShareModal";
@@ -18,8 +18,18 @@ import { TrackerMatrix } from "@/components/TrackerMatrix";
 import { TransportBar, type SaveState } from "@/components/TransportBar";
 import { CHANNEL_PALETTE } from "@/data/defaultSong";
 import { createBlankSong, DEMO_SONGS } from "@/data/demoSongs";
-import { strackEngine, type EngineSnapshot } from "@/engine/strackEngine";
+import { strackEngine, type EngineSnapshot, type MixerStatics } from "@/engine/strackEngine";
 import { cn } from "@/lib/cn";
+import {
+  channelLabels,
+  effectiveMixerCode,
+  formatMixerValue,
+  generateMixerCode,
+  MASTER_LABEL,
+  MIXER_PARAMS,
+  setMixerValue,
+  syncMixerLabels,
+} from "@/lib/mixerCode";
 import {
   copyTitle,
   deleteSong,
@@ -62,6 +72,18 @@ function nextId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
+/** Writes plain values from the MIXER code into the strips (no code rewrite: they came from it). */
+function applyMixerStatics(song: SongDocument, statics: MixerStatics): SongDocument {
+  return {
+    ...song,
+    masterGain: statics.masterGain ?? song.masterGain,
+    channels: song.channels.map((ch) => {
+      const patch = statics.channels[ch.id];
+      return patch ? { ...ch, ...patch } : ch;
+    }),
+  };
+}
+
 function firstLoadableSong(): SongDocument | null {
   for (const entry of listSongs()) {
     const song = loadSong(entry.id);
@@ -102,6 +124,8 @@ function TrackerWorkspacePage() {
   const [engineState, setEngineState] = useState<EngineSnapshot>(() => strackEngine.getSnapshot());
   const [globalOpen, setGlobalOpen] = useState(false);
   const [globalDirty, setGlobalDirty] = useState(false);
+  const [drawerTab, setDrawerTab] = useState<DrawerTab>("global");
+  const [mixerDirty, setMixerDirty] = useState(false);
   const [masterScopeMode, setMasterScopeMode] = useState<OscilloscopeMode>("scope");
   const [masterScopeExpanded, setMasterScopeExpanded] = useState(false);
   const [mixerOpen, setMixerOpen] = useState(true);
@@ -239,6 +263,7 @@ function TrackerWorkspacePage() {
       setSong(doc);
       setDirtyCells({});
       setGlobalDirty(false);
+      setMixerDirty(false);
       setExpandedCell(null);
       setLibrary(listSongs());
     },
@@ -395,9 +420,38 @@ function TrackerWorkspacePage() {
     };
   }, [addAndOpenSong, showToast, writeSong]);
 
-  const handleTogglePlay = useCallback(() => {
-    void strackEngine.togglePlay(songRef.current);
+  // --- Mixer as code -----------------------------------------------------------------------
+  /** Runs the MIXER code: plain numbers move the strips, patterns become live automation. */
+  const applyMixerCode = useCallback(async (): Promise<boolean> => {
+    const result = await strackEngine.evaluateMixer(songRef.current);
+    if (!result.ok) return false;
+    const next = applyMixerStatics(songRef.current, result.statics);
+    songRef.current = next;
+    setSong((prev) => applyMixerStatics(prev, result.statics));
+    setMixerDirty(false);
+    return true;
   }, []);
+
+  const handleMixerCodeChange = useCallback((mixerCode: string) => {
+    setSong((prev) => ({ ...prev, mixerCode }));
+    setMixerDirty(true);
+  }, []);
+
+  const handleRebuildMixer = useCallback(() => {
+    setSong((prev) => ({ ...prev, mixerCode: generateMixerCode(prev) }));
+    void strackEngine.evaluateMixer({ ...songRef.current, mixerCode: "" });
+    setMixerDirty(false);
+  }, []);
+
+  const handleTogglePlay = useCallback(() => {
+    void (async () => {
+      // Starting playback applies the MIXER code too, like it compiles the current cells
+      if (!strackEngine.getSnapshot().playing && songRef.current.mixerCode.trim()) {
+        await applyMixerCode();
+      }
+      await strackEngine.togglePlay(songRef.current);
+    })();
+  }, [applyMixerCode]);
 
   const handleTitleChange = useCallback((title: string) => {
     setSong((prev) => ({ ...prev, title }));
@@ -408,7 +462,13 @@ function TrackerWorkspacePage() {
   }, []);
 
   const handleMasterGainChange = useCallback((masterGain: number) => {
-    setSong((prev) => ({ ...prev, masterGain }));
+    setSong((prev) => ({
+      ...prev,
+      masterGain,
+      mixerCode: prev.mixerCode.trim()
+        ? setMixerValue(prev.mixerCode, MASTER_LABEL, "gain", formatMixerValue("gain", masterGain))
+        : prev.mixerCode,
+    }));
   }, []);
 
   const handleQuantizeChange = useCallback((quantize: QuantizeCycles) => {
@@ -428,10 +488,25 @@ function TrackerWorkspacePage() {
   }, []);
 
   const handleUpdateChannel = useCallback((channelId: string, patch: Partial<ChannelStrip>) => {
-    setSong((prev) => ({
-      ...prev,
-      channels: prev.channels.map((ch) => (ch.id === channelId ? { ...ch, ...patch } : ch)),
-    }));
+    // Touching an automated control hands it to the GUI until the MIXER code is applied again
+    for (const param of MIXER_PARAMS) {
+      if (patch[param] !== undefined) strackEngine.releaseAutomation(channelId, param);
+    }
+    setSong((prev) => {
+      const channels = prev.channels.map((ch) => (ch.id === channelId ? { ...ch, ...patch } : ch));
+      // GUI → code: follow renames, then rewrite just the literals that changed
+      let mixerCode = syncMixerLabels(prev.mixerCode, prev.channels, channels);
+      const label = channelLabels(channels).get(channelId);
+      if (mixerCode.trim() && label) {
+        for (const param of MIXER_PARAMS) {
+          const value = patch[param];
+          if (value !== undefined) {
+            mixerCode = setMixerValue(mixerCode, label, param, formatMixerValue(param, value));
+          }
+        }
+      }
+      return { ...prev, channels, mixerCode };
+    });
   }, []);
 
   const handleToggleMute = useCallback((channelId: string) => {
@@ -489,10 +564,12 @@ function TrackerWorkspacePage() {
           delete nextCells[key];
         }
       }
+      const channels = prev.channels.filter((ch) => ch.id !== channelId);
       return {
         ...prev,
-        channels: prev.channels.filter((ch) => ch.id !== channelId),
+        channels,
         cells: nextCells,
+        mixerCode: syncMixerLabels(prev.mixerCode, prev.channels, channels),
       };
     });
     setExpandedCell((prev) => (prev?.channelId === channelId ? null : prev));
@@ -698,7 +775,7 @@ function TrackerWorkspacePage() {
         onTogglePlay={handleTogglePlay}
         globalOpen={globalOpen}
         onToggleGlobal={() => setGlobalOpen((prev) => !prev)}
-        hasGlobalError={engineState.globalError !== null}
+        hasGlobalError={engineState.globalError !== null || engineState.mixerError !== null}
         globalDirty={globalDirty}
         onAddChannel={handleAddChannel}
         onAddScene={handleAddScene}
@@ -727,6 +804,19 @@ function TrackerWorkspacePage() {
         error={engineState.globalError}
         onChange={handleGlobalCodeChange}
         onEvaluate={() => void handleEvaluateGlobal()}
+        tab={drawerTab}
+        onTabChange={setDrawerTab}
+        mixerCode={effectiveMixerCode(song)}
+        mixerDerived={!song.mixerCode.trim()}
+        mixerDirty={mixerDirty}
+        mixerError={engineState.mixerError}
+        automatedCount={Object.values(engineState.automation).reduce(
+          (sum, flags) => sum + Object.keys(flags).length,
+          0,
+        )}
+        onMixerChange={handleMixerCodeChange}
+        onEvaluateMixer={() => void applyMixerCode()}
+        onRebuildMixer={handleRebuildMixer}
         onTogglePlay={handleTogglePlay}
       />
 

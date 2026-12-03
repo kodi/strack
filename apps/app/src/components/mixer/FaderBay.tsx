@@ -68,6 +68,8 @@ interface FaderBayProps {
   dimmed?: boolean;
   /** Master bus: wider meter bars. */
   wide?: boolean;
+  /** Fader is driven by a MIXER code pattern. */
+  automated?: boolean;
   className?: string;
 }
 
@@ -84,6 +86,7 @@ export function FaderBay({
   active,
   dimmed = false,
   wide = false,
+  automated = false,
   className,
 }: FaderBayProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -244,6 +247,7 @@ export function FaderBay({
           color={color}
           ariaLabel={ariaLabel}
           dimmed={dimmed}
+          automated={automated}
         />
         <div className="relative shrink-0" style={{ width: meterWidth + 4 }}>
           <div
@@ -261,9 +265,17 @@ export function FaderBay({
 
       <div className="grid grid-cols-2 gap-1 font-mono text-[9px] tabular-nums">
         <span
-          className="truncate rounded-xs border border-[#2a303d] bg-[#06080b] px-1 py-0.5 text-center text-led-cyan shadow-[inset_0_1px_3px_rgba(0,0,0,0.8)]"
-          title="Fader level"
+          className={cn(
+            "truncate rounded-xs border bg-[#06080b] px-1 py-0.5 text-center shadow-[inset_0_1px_3px_rgba(0,0,0,0.8)]",
+            automated ? "border-led-amber/50 text-led-amber" : "border-[#2a303d] text-led-cyan",
+          )}
+          title={
+            automated
+              ? "Fader level, automated by MIXER code. Grab the fader to take over until the code is applied again."
+              : "Fader level"
+          }
         >
+          {automated ? "A " : ""}
           {formatDb(gainToDb(gain))}
         </span>
         <button

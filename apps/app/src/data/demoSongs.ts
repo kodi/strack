@@ -41,6 +41,18 @@ export function createEuphoriaSong(): SongDocument {
     bpm: 138,
     quantize: 1,
     masterGain: 1,
+    mixerCode: `// MIXER: edit here or with the faders, both stay in sync. ⌘↵ applies.
+// gain in dB · pan -1 (L) … 1 (R) · lpf in Hz (20000 = open)
+// Any value can be a pattern, e.g. gain: sine.range(-12, -3).slow(8) or lpf: "<800 4000>"
+mixer({
+  master: { gain: 0 },
+  drums: { gain: -5.2 },
+  bass: { gain: -2.5 },
+  // Classic trance filter sweep: opens and closes over 16 bars
+  supersaw: { gain: -3.1, lpf: sine.range(900, 6000).slow(16) },
+  hook: { gain: -2.5 },
+})
+`,
     globalCode: `// Shared harmony: D major, I – V – vi – IV (one chord per bar)
 const roots = "<d2 a1 b1 g1>"
 const chords = "<[d3,f#3,a3,d4] [c#3,e3,a3,c#4] [d3,f#3,b3,d4] [d3,g3,b3,d4]>"
@@ -150,6 +162,7 @@ export function createSundayTapeSong(): SongDocument {
     bpm: 84,
     quantize: 1,
     masterGain: 0.85,
+    mixerCode: "",
     globalCode: `// Shared changes: ii – V – I – VI in C (one chord per bar)
 const changes = "<Dm9 G13 C^9 A7b13>"
 // Lazy 8th-note swing used by every channel
@@ -225,6 +238,7 @@ export function createBlankSong(): SongDocument {
     bpm: 120,
     quantize: 1,
     masterGain: 1,
+    mixerCode: "",
     globalCode: `// Global setup shared across all cells
 // Use samples(...), shared scales, chords, or helper functions here`,
     channels,

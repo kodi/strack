@@ -31,6 +31,8 @@ interface KnobProps {
   display: string;
   ariaLabel: string;
   title?: string;
+  /** Driven by a MIXER code pattern: shows an AUTO marker; grabbing the knob takes over. */
+  automated?: boolean;
   className?: string;
 }
 
@@ -48,6 +50,7 @@ export function Knob({
   display,
   ariaLabel,
   title,
+  automated = false,
   className,
 }: KnobProps) {
   const dragRef = useRef<{ lastY: number; value: number; pointerId: number } | null>(null);
@@ -101,8 +104,13 @@ export function Knob({
 
   return (
     <div className={cn("flex flex-col items-center gap-0.5", className)}>
-      <span className="font-mono text-[8px] font-semibold tracking-widest text-muted uppercase">
-        {label}
+      <span
+        className={cn(
+          "font-mono text-[8px] font-semibold tracking-widest uppercase",
+          automated ? "text-led-amber" : "text-muted",
+        )}
+      >
+        {automated ? `${label}·A` : label}
       </span>
       <div
         role="slider"
@@ -113,7 +121,10 @@ export function Knob({
         aria-valuenow={Number(v.toFixed(3))}
         aria-valuetext={display}
         title={
-          title ?? `${ariaLabel}: ${display} — drag up/down (Shift = fine), double-click to reset`
+          title ??
+          (automated
+            ? `${ariaLabel}: ${display} — automated by MIXER code. Grab to take over until the code is applied again.`
+            : `${ariaLabel}: ${display} — drag up/down (Shift = fine), double-click to reset`)
         }
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

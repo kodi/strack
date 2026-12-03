@@ -29,6 +29,7 @@
     "@strudel/webaudio": "^1.3.0",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
+    "acorn": "^8.19.0",
     "clsx": "^2.1.1",
     "hono": "catalog:",
     "lucide-react": "^1.16.0",

@@ -25,6 +25,15 @@ import {
   webaudioOutput,
 } from "@strudel/webaudio";
 
+import {
+  automationToStateValue,
+  channelLabels,
+  codeToStateValue,
+  MASTER_LABEL,
+  MIXER_PARAMS,
+  type MixerParam,
+} from "@/lib/mixerCode";
+
 const DEFAULT_SAMPLE_MAPS = [
   "https://raw.githubusercontent.com/tidalcycles/Dirt-Samples/master/strudel.json",
   "https://raw.githubusercontent.com/tidalcycles/uzu-drumkit/main/strudel.json",
@@ -51,7 +60,21 @@ export interface EngineSnapshot {
   pendingSwitches: Record<string, PendingSwitch>;
   /** Active compiled cell key per channel */
   compiledCells: Record<string, string | null>;
+  /** Error from the last MIXER code evaluation (last valid mix keeps playing). */
+  mixerError: string | null;
+  /** Channel params currently driven by a pattern from the MIXER code, keyed by channelId. */
+  automation: Record<string, Partial<Record<MixerParam, true>>>;
 }
+
+/** Plain values from the MIXER code, already converted to strip units (linear gain, 0..1 pan, Hz). */
+export interface MixerStatics {
+  masterGain?: number;
+  channels: Record<string, Partial<Record<MixerParam, number>>>;
+}
+
+export type MixerEvalResult = { ok: true; statics: MixerStatics } | { ok: false; error: string };
+
+type ChannelAutomation = Partial<Record<MixerParam, Pattern>>;
 
 type SnapshotListener = (snapshot: EngineSnapshot) => void;
 type TriggerListener = (channelId: string) => void;
@@ -83,6 +106,35 @@ async function runTranspiledCode(code: string): Promise<unknown> {
   // eslint-disable-next-line @typescript-eslint/no-implied-eval -- intentional Strudel live-code evaluation
   const fn = new Function(body) as () => Promise<unknown>;
   return await fn();
+}
+
+function hapTime(hap: HapLike): number {
+  return Number((hap.whole ?? hap.part).begin.valueOf());
+}
+
+/** Samples a (signal or discrete) pattern at cycle `t`; null when it has no numeric value there. */
+function samplePattern(pattern: Pattern, t: number): number | null {
+  try {
+    for (const hap of pattern.queryArc(t, t + 1e-4)) {
+      const value = Number(hap.value);
+      if (Number.isFinite(value) || value === Number.NEGATIVE_INFINITY) return value;
+    }
+  } catch {
+    // A failing automation pattern simply falls back to the strip value
+  }
+  return null;
+}
+
+/** Strip with automated params replaced by their value at time `t`. */
+function automatedStrip(channel: ChannelStrip, automation: ChannelAutomation, t: number) {
+  const next = { ...channel };
+  for (const param of MIXER_PARAMS) {
+    const pattern = automation[param];
+    if (!pattern) continue;
+    const value = samplePattern(pattern, t);
+    if (value !== null) next[param] = automationToStateValue(param, value);
+  }
+  return next;
 }
 
 function applyChannelStripToHap(hap: HapLike, channel: ChannelStrip): HapLike {
@@ -157,6 +209,8 @@ export class StrackEngine {
     cellErrors: {},
     pendingSwitches: {},
     compiledCells: {},
+    mixerError: null,
+    automation: {},
   };
 
   private snapshotListeners = new Set<SnapshotListener>();
@@ -168,6 +222,10 @@ export class StrackEngine {
   private masterMeter: { tap: StereoMeterTap; source: GainNode } | null = null;
   private orbitMeters = new Map<number, { tap: StereoMeterTap; source: GainNode }>();
   private appliedMasterGain: { node: GainNode; value: number } | null = null;
+  /** Pattern-driven strip params from the MIXER code, keyed by channelId */
+  private mixerAutomation = new Map<string, ChannelAutomation>();
+  /** Argument of the last `mixer({...})` call made by evaluated code */
+  private mixerCapture: unknown = undefined;
 
   constructor() {
     this.rootPattern = new Pattern((state) => this.queryRoot(state));
@@ -361,6 +419,11 @@ export class StrackEngine {
 
     this.initPromise = (async () => {
       await evalScope(strudelCore, strudelMini, strudelTonal, strudelWebaudio, strudelSoundfonts);
+      // `mixer({...})` in the MIXER code hands its spec to the engine
+      (globalThis as Record<string, unknown>).mixer = (spec: unknown) => {
+        this.mixerCapture = spec;
+        return silence;
+      };
 
       registerSynthSounds();
       registerZZFXSounds();
@@ -733,6 +796,120 @@ export class StrackEngine {
   }
 
   /**
+   * Evaluates the MIXER code (with the Global preamble in scope). Plain numbers are returned
+   * for the UI to write into the strips; pattern values become live automation here.
+   * On any error the previous automation keeps running (fault isolation).
+   */
+  async evaluateMixer(song: SongDocument): Promise<MixerEvalResult> {
+    this.song = song;
+    if (!stripCommentsAndWhitespace(song.mixerCode)) {
+      this.setMixerState(new Map(), null);
+      return { ok: true, statics: { channels: {} } };
+    }
+    await this.ensureInitialized();
+
+    const fail = (error: string): MixerEvalResult => {
+      this.snapshot = { ...this.snapshot, mixerError: error };
+      this.emitSnapshot();
+      return { ok: false, error };
+    };
+
+    const globalPreamble = stripCommentsAndWhitespace(song.globalCode)
+      ? `${song.globalCode}\n;\n`
+      : "";
+    this.mixerCapture = undefined;
+    try {
+      await runTranspiledCode(`${globalPreamble}${song.mixerCode}`);
+    } catch (err) {
+      return fail(formatError(err));
+    }
+    const spec = this.mixerCapture;
+    this.mixerCapture = undefined;
+    if (!spec || typeof spec !== "object") {
+      return fail("Call mixer({ ... }) with one entry per channel");
+    }
+
+    const idByLabel = new Map<string, string>();
+    for (const [id, label] of channelLabels(song.channels)) idByLabel.set(label, id);
+
+    const statics: MixerStatics = { channels: {} };
+    const automation = new Map<string, ChannelAutomation>();
+
+    for (const [label, entry] of Object.entries(spec as Record<string, unknown>)) {
+      const isMaster = label === MASTER_LABEL;
+      const channelId = idByLabel.get(label);
+      if (!isMaster && !channelId) {
+        const known = [MASTER_LABEL, ...idByLabel.keys()].join(", ");
+        return fail(`Unknown channel "${label}". Use one of: ${known}`);
+      }
+      if (!entry || typeof entry !== "object") {
+        return fail(`${label}: expected { gain, pan, lpf }`);
+      }
+      for (const [param, value] of Object.entries(entry as Record<string, unknown>)) {
+        if (!MIXER_PARAMS.includes(param as MixerParam) || (isMaster && param !== "gain")) {
+          return fail(
+            `${label}.${param}: unknown setting (use ${isMaster ? "gain" : "gain, pan, lpf"})`,
+          );
+        }
+        const key = param as MixerParam;
+        if (typeof value === "number") {
+          const converted = codeToStateValue(key, value);
+          if (!converted.ok) return fail(`${label}: ${converted.error}`);
+          if (isMaster) statics.masterGain = converted.value;
+          else if (channelId) {
+            statics.channels[channelId] = {
+              ...statics.channels[channelId],
+              [key]: converted.value,
+            };
+          }
+        } else if (isPattern(value)) {
+          if (isMaster) return fail("master.gain must be a number (automation is per channel)");
+          if (channelId) automation.set(channelId, { ...automation.get(channelId), [key]: value });
+        } else {
+          return fail(
+            `${label}.${param}: use a number or a pattern (double quotes for mini-notation)`,
+          );
+        }
+      }
+    }
+
+    this.setMixerState(automation, null);
+    return { ok: true, statics };
+  }
+
+  private setMixerState(automation: Map<string, ChannelAutomation>, error: string | null) {
+    this.mixerAutomation = automation;
+    const flags: EngineSnapshot["automation"] = {};
+    for (const [channelId, params] of automation) {
+      const f: Partial<Record<MixerParam, true>> = {};
+      for (const param of MIXER_PARAMS) if (params[param]) f[param] = true;
+      flags[channelId] = f;
+    }
+    this.snapshot = { ...this.snapshot, mixerError: error, automation: flags };
+    this.emitSnapshot();
+  }
+
+  /** The user grabbed an automated control: the GUI takes over until the MIXER code is re-run. */
+  releaseAutomation(channelId: string, param: MixerParam): void {
+    const params = this.mixerAutomation.get(channelId);
+    if (!params?.[param]) return;
+    const next = new Map(this.mixerAutomation);
+    const rest = { ...params };
+    delete rest[param];
+    if (Object.keys(rest).length) next.set(channelId, rest);
+    else next.delete(channelId);
+    this.setMixerState(next, this.snapshot.mixerError);
+  }
+
+  /** Current automated value in strip units, for moving faders / knobs; null if not automated. */
+  sampleAutomation(channelId: string, param: MixerParam): number | null {
+    const pattern = this.mixerAutomation.get(channelId)?.[param];
+    if (!pattern) return null;
+    const value = samplePattern(pattern, this.getCycle());
+    return value === null ? null : automationToStateValue(param, value);
+  }
+
+  /**
    * Swaps in a completely different song (library open, import, shared link):
    * stops the transport and drops every compiled pattern, error and queued switch
    * from the previous song so nothing from it can leak into the new one.
@@ -743,7 +920,14 @@ export class StrackEngine {
     this.activeChannelPatterns.clear();
     this.activeCellKeys.clear();
     this.pendingSwitches.clear();
-    this.snapshot = { ...this.snapshot, globalError: null, cellErrors: {} };
+    this.mixerAutomation.clear();
+    this.snapshot = {
+      ...this.snapshot,
+      globalError: null,
+      cellErrors: {},
+      mixerError: null,
+      automation: {},
+    };
     this.syncSongState(song);
     this.emitSnapshot();
   }
@@ -838,8 +1022,10 @@ export class StrackEngine {
 
       try {
         const chHaps = pat.query(state);
+        const automation = this.mixerAutomation.get(channel.id);
         for (const hap of chHaps) {
-          out.push(applyChannelStripToHap(hap, channel));
+          const strip = automation ? automatedStrip(channel, automation, hapTime(hap)) : channel;
+          out.push(applyChannelStripToHap(hap, strip));
         }
       } catch (err) {
         // Runtime query fault isolation: never crash other channels

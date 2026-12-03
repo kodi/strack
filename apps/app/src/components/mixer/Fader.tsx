@@ -15,6 +15,8 @@ interface FaderProps {
   ariaLabel: string;
   /** Dims the cap when the channel is muted / not audible. */
   dimmed?: boolean;
+  /** Driven by a MIXER code pattern: amber outline on the cap. */
+  automated?: boolean;
   className?: string;
 }
 
@@ -25,7 +27,15 @@ interface FaderProps {
  * - Double-click resets to unity (0 dB)
  * - Arrow keys ±small step, PageUp/PageDown ±large step, Home = 0 dB, End = -∞
  */
-export function Fader({ gain, onChange, color, ariaLabel, dimmed = false, className }: FaderProps) {
+export function Fader({
+  gain,
+  onChange,
+  color,
+  ariaLabel,
+  dimmed = false,
+  automated = false,
+  className,
+}: FaderProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ lastY: number; pos: number; pointerId: number } | null>(null);
   const pos = gainToPos(gain);
@@ -151,6 +161,7 @@ export function Fader({ gain, onChange, color, ariaLabel, dimmed = false, classN
           "absolute inset-x-0 flex cursor-grab flex-col justify-center rounded-[3px] border border-black/90 shadow-[0_3px_5px_rgba(0,0,0,0.75)] transition-[filter] group-active/fader:cursor-grabbing",
           "bg-[linear-gradient(to_bottom,#4a5162_0%,#2e3340_42%,#1c2029_50%,#2a2f3b_58%,#3d4453_100%)]",
           dimmed && "brightness-60",
+          automated && "outline outline-1 outline-led-amber/80",
         )}
         style={{
           height: FADER_CAP_PX,

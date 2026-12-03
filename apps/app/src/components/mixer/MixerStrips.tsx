@@ -1,9 +1,54 @@
 import type { ChannelStrip } from "@strack/schema";
-import { useCallback } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { FaderBay } from "@/components/mixer/FaderBay";
 import { Knob } from "@/components/mixer/Knob";
 import { strackEngine } from "@/engine/strackEngine";
 import { cn } from "@/lib/cn";
+import type { MixerParam } from "@/lib/mixerCode";
+
+type AutomationFlags = Partial<Record<MixerParam, true>>;
+type AutomatedValues = Partial<Record<MixerParam, number>>;
+
+/** Live values of automated params (from MIXER code patterns), sampled once per frame while playing. */
+function useAutomatedValues(
+  channelId: string,
+  flags: AutomationFlags | undefined,
+  playing: boolean,
+): AutomatedValues {
+  const [values, setValues] = useState<AutomatedValues>({});
+  const key = flags ? Object.keys(flags).sort().join(",") : "";
+
+  useEffect(() => {
+    const params = key ? (key.split(",") as MixerParam[]) : [];
+    if (!params.length || !playing) {
+      setValues({});
+      return;
+    }
+    let rafId = 0;
+    let last: AutomatedValues = {};
+    const tick = () => {
+      const next: AutomatedValues = {};
+      let changed = false;
+      for (const param of params) {
+        const v = strackEngine.sampleAutomation(channelId, param);
+        if (v === null) continue;
+        next[param] = v;
+        const prev = last[param];
+        const epsilon = param === "lpf" ? 5 : 0.002;
+        if (prev === undefined || Math.abs(prev - v) > epsilon) changed = true;
+      }
+      if (changed) {
+        last = next;
+        setValues(next);
+      }
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [channelId, key, playing]);
+
+  return values;
+}
 
 const MIN_LPF = 80;
 const MAX_LPF = 20000;
@@ -36,6 +81,8 @@ interface ChannelMixerStripProps {
   index: number;
   playing: boolean;
   anySolo: boolean;
+  /** Params driven by patterns from the MIXER code. */
+  automation?: AutomationFlags;
   onUpdate: (patch: Partial<ChannelStrip>) => void;
   onToggleMute: () => void;
   onToggleSolo: () => void;
@@ -46,10 +93,15 @@ export function ChannelMixerStrip({
   index,
   playing,
   anySolo,
+  automation,
   onUpdate,
   onToggleMute,
   onToggleSolo,
 }: ChannelMixerStripProps) {
+  const live = useAutomatedValues(channel.id, automation, playing);
+  const pan = live.pan ?? channel.pan;
+  const lpf = live.lpf ?? channel.lpf;
+  const gain = live.gain ?? channel.gain;
   const isAudible = anySolo ? channel.solo : !channel.muted;
   const shortcutNum = index < 8 ? index + 1 : null;
   const getMeter = useCallback(() => strackEngine.getOrbitMeter(channel.orbit), [channel.orbit]);
@@ -112,23 +164,25 @@ export function ChannelMixerStrip({
 
           <div className="flex justify-between">
             <Knob
-              value={channel.pan}
-              onChange={(pan) => onUpdate({ pan })}
+              value={pan}
+              onChange={(next) => onUpdate({ pan: next })}
               defaultValue={0.5}
               bipolar
               color={channel.color}
               label="PAN"
-              display={formatPan(channel.pan)}
+              display={formatPan(pan)}
               ariaLabel={`${channel.name} pan`}
+              automated={Boolean(automation?.pan)}
             />
             <Knob
-              value={lpfToKnob(channel.lpf)}
+              value={lpfToKnob(lpf)}
               onChange={(pos) => onUpdate({ lpf: knobToLpf(pos) })}
               defaultValue={1}
               color={channel.color}
               label="LPF"
-              display={formatLpf(channel.lpf)}
+              display={formatLpf(lpf)}
               ariaLabel={`${channel.name} low-pass filter`}
+              automated={Boolean(automation?.lpf)}
             />
           </div>
 
@@ -144,8 +198,9 @@ export function ChannelMixerStrip({
         </div>
 
         <FaderBay
-          gain={channel.gain}
-          onGainChange={(gain) => onUpdate({ gain })}
+          gain={gain}
+          onGainChange={(next) => onUpdate({ gain: next })}
+          automated={Boolean(automation?.gain)}
           color={channel.color}
           ariaLabel={`${channel.name} volume`}
           getMeter={getMeter}

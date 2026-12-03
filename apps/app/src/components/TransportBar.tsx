@@ -98,8 +98,15 @@ export function TransportBar({
     }
 
     let rafId = 0;
+    let lastStep = -1;
     const tick = () => {
-      setCyclePos(strackEngine.getCycle());
+      // Re-render only when the shown cycle/beat changes, not on every frame
+      const cycle = strackEngine.getCycle();
+      const step = Math.floor(cycle * 4);
+      if (step !== lastStep) {
+        lastStep = step;
+        setCyclePos(step / 4);
+      }
       rafId = window.requestAnimationFrame(tick);
     };
     rafId = window.requestAnimationFrame(tick);

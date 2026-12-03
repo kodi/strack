@@ -28,6 +28,7 @@ export function createStarterSong(): SongDocument {
     bpm: 124,
     quantize: 1,
     masterGain: 0.8,
+    mixerCode: "",
     globalCode: `// Global setup shared across all cells
 // Use samples(...), shared scales, chords, or helper functions here
 const rootScale = "C:minor"
