@@ -12,6 +12,7 @@ import { CellFocusModal } from "@/components/CellFocusModal";
 import { GlobalDrawer, type DrawerTab } from "@/components/GlobalDrawer";
 import { LibraryDrawer } from "@/components/LibraryDrawer";
 import { Oscilloscope, type OscilloscopeMode } from "@/components/Oscilloscope";
+import { ChangelogModal } from "@/components/ChangelogModal";
 import { ShareModal } from "@/components/ShareModal";
 import { Toast, type ToastMessage, type ToastTone } from "@/components/Toast";
 import { TrackerMatrix } from "@/components/TrackerMatrix";
@@ -19,6 +20,7 @@ import { TransportBar, type SaveState } from "@/components/TransportBar";
 import { CHANNEL_PALETTE } from "@/data/defaultSong";
 import { createBlankSong, DEMO_SONGS } from "@/data/demoSongs";
 import { strackEngine, type EngineSnapshot, type MixerStatics } from "@/engine/strackEngine";
+import { hasUnseenChangelog, markChangelogSeen } from "@/lib/changelog";
 import { cn } from "@/lib/cn";
 import {
   channelLabels,
@@ -118,6 +120,8 @@ function TrackerWorkspacePage() {
   const [library, setLibrary] = useState<LibraryEntry[]>(() => listSongs());
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [changelogOpen, setChangelogOpen] = useState(false);
+  const [changelogUnseen, setChangelogUnseen] = useState(hasUnseenChangelog);
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
@@ -751,6 +755,7 @@ function TrackerWorkspacePage() {
 
   const closeLibrary = useCallback(() => setLibraryOpen(false), []);
   const closeShare = useCallback(() => setShareOpen(false), []);
+  const closeChangelog = useCallback(() => setChangelogOpen(false), []);
 
   const expandedChannel = expandedCell
     ? song.channels.find((c) => c.id === expandedCell.channelId)
@@ -796,6 +801,12 @@ function TrackerWorkspacePage() {
           flushSave();
           setShareOpen(true);
         }}
+        onOpenChangelog={() => {
+          markChangelogSeen();
+          setChangelogUnseen(false);
+          setChangelogOpen(true);
+        }}
+        changelogUnseen={changelogUnseen}
       />
 
       <GlobalDrawer
@@ -963,6 +974,7 @@ function TrackerWorkspacePage() {
       />
 
       {shareOpen && <ShareModal song={song} onClose={closeShare} />}
+      {changelogOpen && <ChangelogModal onClose={closeChangelog} />}
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />
 

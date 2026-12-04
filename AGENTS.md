@@ -23,3 +23,10 @@
 - **Channel strip non-interference:** Apply channel Gain via `.postgain()` so it composes cleanly on top of any `.gain()` inside user cell code; assign distinct `.orbit()` per channel by default.
 - **Timing separation:** Channel Mute/Solo takes effect immediately; pattern cell and scene row switches follow the transport quantize setting (`Off / 1 / 2 / 4 cycles`).
 - **Local-first guarantee:** Everything related to playing, editing, muting, exporting, and local persistence must work with zero network/auth dependency.
+
+## Versioning & Changelog
+
+- **Every push to `main` that ships user-facing work must update `CHANGELOG.md`.** Before pushing, add a new top entry `## [x.y.z] - YYYY-MM-DD` with `### Added / Changed / Fixed / Removed` bullets written for players, not developers. Pure refactors, docs and tooling-only pushes can skip it.
+- While pre-1.0: bump the **minor** version for new features, the **patch** version for fixes only. Keep `version` in the root and `apps/app` `package.json` in step with the newest entry.
+- The in-app WHAT'S NEW dialog (version badge next to the STRACK logo) renders `CHANGELOG.md` directly, so keep to that format: `###` headings, `- ` bullets, inline `code`, **bold** and [links](url) only.
+- After pushing a release, tag it: `git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z`.

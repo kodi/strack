@@ -17,6 +17,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { Oscilloscope, type OscilloscopeMode } from "@/components/Oscilloscope";
 import { strackEngine } from "@/engine/strackEngine";
+import { APP_VERSION } from "@/lib/changelog";
 import { cn } from "@/lib/cn";
 
 const QUANTIZE_OPTIONS: Array<{ value: QuantizeCycles; label: string }> = [
@@ -56,6 +57,8 @@ interface TransportBarProps {
   saveState: SaveState;
   onOpenLibrary: () => void;
   onOpenShare: () => void;
+  onOpenChangelog: () => void;
+  changelogUnseen: boolean;
 }
 
 export function TransportBar({
@@ -86,6 +89,8 @@ export function TransportBar({
   saveState,
   onOpenLibrary,
   onOpenShare,
+  onOpenChangelog,
+  changelogUnseen,
 }: TransportBarProps) {
   const [cyclePos, setCyclePos] = useState(0);
   const [showKeys, setShowKeys] = useState(false);
@@ -131,6 +136,18 @@ export function TransportBar({
             )}
           />
           <span className="font-mono text-sm font-bold tracking-widest text-bone">STRACK</span>
+          <button
+            type="button"
+            onClick={onOpenChangelog}
+            className="relative inline-flex cursor-pointer items-center rounded border border-hairline bg-chassis px-1.5 py-0.5 font-mono text-[10px] text-muted transition-colors hover:border-led-green/50 hover:text-led-green"
+            title={changelogUnseen ? `What's new in v${APP_VERSION}` : "What's new: changelog"}
+            aria-label={`Version ${APP_VERSION}, what's new`}
+          >
+            v{APP_VERSION}
+            {changelogUnseen && (
+              <span className="absolute -top-1 -right-1 size-1.5 rounded-full bg-led-green shadow-[0_0_6px_var(--color-led-green)]" />
+            )}
+          </button>
         </div>
 
         <div className="hidden h-5 w-px bg-hairline sm:block" />

@@ -1,0 +1,86 @@
+# Changelog
+
+All notable changes to Strack are listed here, newest first. The app's **WHAT'S NEW** dialog
+(the version badge next to the STRACK logo) renders this same file.
+
+Versions follow [Semantic Versioning](https://semver.org): while Strack is pre-1.0, each
+meaningful deploy bumps the minor version and fixes bump the patch version.
+
+## [0.7.0] - 2026-12-04
+
+### Added
+
+- Version badge next to the STRACK logo opens a **WHAT'S NEW** dialog with this changelog; a dot marks a version you haven't opened yet.
+- `CHANGELOG.md` in the repo, with the history back-filled from 0.1.0.
+
+## [0.6.0] - 2026-12-04
+
+### Added
+
+- **RES** knob next to **LPF** on every channel strip: low-pass resonance, synced with an `lpq` entry in the MIXER code (0–50, patterns allowed).
+- Strudel export carries the channel `.lpq()` along with its `.lpf()`.
+
+### Changed
+
+- The strip only sets resonance while its LPF is the one filtering, so a cell's own darker `.lpf().lpq()` keeps its character.
+
+## [0.5.0] - 2026-12-04
+
+### Added
+
+- **ABYSS 134** demo: deep Berlin techno with a tuned kick sidechaining rumble, atmos and dub chords via `duckorbit`.
+- **UNDERCURRENT 174** demo: DnB with re-sliced breaks, a two-step kick, reese + sub bass and a Rhodes / vibraphone top line.
+- Click a channel's scope to toggle its mute, FT2-style.
+- Privacy-friendly Cloudflare Web Analytics (no cookies).
+
+## [0.4.0] - 2026-12-03
+
+### Added
+
+- **DARK EUPHORIA 138** demo song.
+
+### Changed
+
+- Embossed 6px dividers between tracks; the CRT effects are gone.
+
+## [0.3.0] - 2026-12-03
+
+### Added
+
+- **Mixer as code**: a MIXER tab in the Global drawer with `mixer({ master, <channel>: { gain, pan, lpf } })`, in dB / -1…1 / Hz, keyed by the same channel labels as the Strudel export.
+- Two-way sync: code applies to the faders on ⌘↵ / APPLY and on PLAY; moving a fader rewrites only that number in the code, and follows channel renames and deletes.
+- Pattern values become live automation; faders and knobs follow it with an **AUTO** marker, and grabbing a control takes over until the code is re-applied.
+- Strudel export emits automated mixer values as patterns.
+- **EUPHORIA 138** ships a mixer block with a supersaw filter sweep.
+
+### Fixed
+
+- Broken mixer code shows an inline error and keeps the last valid mix playing.
+- "Maximum update depth" error under load: the transport cycle readout only re-renders when the shown beat changes.
+
+## [0.2.0] - 2026-12-03
+
+### Added
+
+- **Song library** in the browser: autosave, a save-status LED, and a SONGS drawer to open, create, duplicate, delete and download songs, kept in sync across tabs.
+- Demos **EUPHORIA 138** (euro trance) and **SUNDAY TAPE 84** (swung lo-fi).
+- `.strack.json` import and export.
+- **Share links**: the whole song is packed into the link after `#song=`, nothing is uploaded, and opening one imports a copy.
+- **Export to Strudel code**: one labeled block per channel, all scenes kept behind a scene index, plus an OPEN IN STRUDEL.CC link.
+
+### Changed
+
+- All demos rebalanced to peak below 0 dBFS.
+
+## [0.1.0] - 2026-12-03
+
+Initial release on [strack.fm](https://strack.fm).
+
+### Added
+
+- Tracker grid of channels × scenes where every cell is a Strudel pattern in a CodeMirror editor, with per-channel fault isolation: a broken cell shows an error and the last valid pattern keeps playing.
+- Transport with play/stop, BPM, and quantized cell and scene launches (off / 1 / 2 / 4 cycles).
+- Per-channel FT2-style oscilloscopes, click-to-toggle spectrum bars, and a full-width master analyzer.
+- Mixer console: per-channel faders with dB scale and peak meters, LPF and pan knobs, mute/solo, and a master strip with a stereo meter.
+- Global code drawer and focus mode for editing a single cell.
+- Open source under AGPL-3.0, powered by [Strudel](https://strudel.cc).
