@@ -5,6 +5,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Cloud,
+  CloudAlert,
+  CloudCheck,
+  CloudDownload,
+  CloudOff,
+  CloudUpload,
   Copy,
   Download,
   FileMusic,
@@ -26,6 +32,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEMO_SONGS, type DemoSongEntry } from "@/data/demoSongs";
+import type { CloudSummary, CloudSync, SongCloudState } from "@/hooks/useCloudSync";
 import { cn } from "@/lib/cn";
 import {
   canCreateSubfolder,
@@ -56,13 +63,84 @@ function shortDate(ts: number): string {
 
 type SortMode = "recent" | "name";
 
+const CLOUD_STATE_UI: Record<
+  SongCloudState,
+  { icon: typeof Cloud; className: string; label: string }
+> = {
+  synced: { icon: CloudCheck, className: "text-led-cyan/80", label: "Synced to the cloud" },
+  pending: { icon: CloudUpload, className: "text-led-amber/80", label: "Waiting to sync" },
+  syncing: {
+    icon: CloudUpload,
+    className: "animate-pulse text-led-amber",
+    label: "Syncing…",
+  },
+  conflict: {
+    icon: CloudAlert,
+    className: "text-led-red",
+    label: "Changed here and on another device: open the menu to pick a version",
+  },
+  behind: {
+    icon: CloudDownload,
+    className: "text-led-amber",
+    label: "A newer version is in the cloud: open the menu to load it",
+  },
+  offline: {
+    icon: CloudOff,
+    className: "text-led-red/80",
+    label: "Couldn't reach the server: will retry",
+  },
+  "signed-out": {
+    icon: CloudOff,
+    className: "text-muted/60",
+    label: "Cloud song: sign in to sync it",
+  },
+  "other-account": {
+    icon: CloudOff,
+    className: "text-muted/60",
+    label: "Synced by a different account than the one signed in",
+  },
+};
+
+const CLOUD_SUMMARY_UI: Record<CloudSummary, { text: string; className: string; title: string }> = {
+  local: {
+    text: "LOCAL",
+    className: "text-led-green",
+    title: "Songs are saved in this browser",
+  },
+  "signed-out": {
+    text: "LOCAL",
+    className: "text-muted",
+    title: "Some songs sync to the cloud: sign in to sync them",
+  },
+  synced: { text: "SYNCED", className: "text-led-cyan", title: "Cloud songs are up to date" },
+  syncing: { text: "SYNCING", className: "text-led-amber", title: "Sending changes…" },
+  offline: {
+    text: "OFFLINE",
+    className: "text-led-red",
+    title: "Can't reach the server. Everything is still saved in this browser.",
+  },
+  attention: {
+    text: "CHECK",
+    className: "text-led-red",
+    title: "A song changed on two devices: open its menu to pick a version",
+  },
+};
+
+export type CloudMenuAction = "enable" | "disable" | "keep-local" | "take-cloud";
+
 type InspectTarget =
   | { kind: "song"; entry: LibraryEntry }
   | { kind: "folder"; folder: LibraryFolder }
   | { kind: "demo"; demo: DemoSongEntry };
 
 type MenuState =
-  | { kind: "song"; id: string; x: number; y: number; subview: "main" | "move" | "delete" }
+  | {
+      kind: "song";
+      id: string;
+      x: number;
+      y: number;
+      subview: "main" | "move" | "delete" | "uncloud";
+    }
   | { kind: "folder"; id: string; x: number; y: number; subview: "main" | "move" | "delete" };
 
 type DragPayload = { kind: "song"; id: string } | { kind: "folder"; id: string };
@@ -88,6 +166,11 @@ export interface LibrarySidebarProps {
   onRenameFolder: (id: string, name: string) => boolean;
   onMoveFolder: (id: string, targetParentId: string | null) => boolean;
   onDeleteFolder: (id: string) => void;
+  /** Cloud sync state and actions (accounts may be off: then `cloud.enabled` is false). */
+  cloud: CloudSync;
+  onCloudAction: (action: CloudMenuAction, id: string) => void;
+  /** Download a cloud song that is not in this browser yet, then open it. */
+  onOpenCloudSong: (cloudId: string) => void;
 }
 
 export function LibrarySidebar({
@@ -109,6 +192,9 @@ export function LibrarySidebar({
   onRenameFolder,
   onMoveFolder,
   onDeleteFolder,
+  cloud,
+  onCloudAction,
+  onOpenCloudSong,
 }: LibrarySidebarProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const importTargetFolderRef = useRef<string | null>(null);
@@ -368,6 +454,14 @@ export function LibrarySidebar({
       return false;
     },
     [trimmedQuery, folderById],
+  );
+
+  const cloudOnlySongs = useMemo(
+    () =>
+      trimmedQuery
+        ? cloud.remoteOnly.filter((s) => s.title.toLowerCase().includes(trimmedQuery))
+        : cloud.remoteOnly,
+    [cloud.remoteOnly, trimmedQuery],
   );
 
   const filteredDemos = useMemo(() => {
@@ -648,6 +742,18 @@ export function LibrarySidebar({
               </span>
             </button>
 
+            {(() => {
+              const state = cloud.stateOf(entry);
+              if (!state) return null;
+              const ui = CLOUD_STATE_UI[state];
+              const Icon = ui.icon;
+              return (
+                <span title={ui.label} className="inline-flex shrink-0">
+                  <Icon className={cn("size-3", ui.className)} aria-label={ui.label} />
+                </span>
+              );
+            })()}
+
             <span
               className={cn(
                 "shrink-0 pr-0.5 text-[9px] text-muted/70 tabular-nums",
@@ -916,8 +1022,15 @@ export function LibrarySidebar({
           <div className="flex items-center gap-1.5">
             <Music2 className="size-3.5 text-led-amber" />
             <span className="text-[11px] font-bold tracking-widest text-bone">LIBRARY</span>
-            <span className="rounded-xs bg-chassis px-1 py-0.5 text-[8px] font-semibold tracking-wider text-led-green">
-              LOCAL
+            <span
+              title={CLOUD_SUMMARY_UI[cloud.summary].title}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-xs bg-chassis px-1 py-0.5 text-[8px] font-semibold tracking-wider",
+                CLOUD_SUMMARY_UI[cloud.summary].className,
+              )}
+            >
+              {cloud.summary !== "local" && <Cloud className="size-2.5" />}
+              {CLOUD_SUMMARY_UI[cloud.summary].text}
             </span>
           </div>
           <button
@@ -1072,6 +1185,38 @@ export function LibrarySidebar({
             )}
           </section>
 
+          {/* Cloud songs of this account that are not in this browser yet */}
+          {cloud.signedIn && cloudOnlySongs.length > 0 && (
+            <section className="border-t border-hairline pt-1.5 pb-2">
+              <div className="mb-1 flex items-center justify-between px-2.5 font-mono text-[9px] font-semibold tracking-widest text-muted">
+                <span>
+                  IN THE CLOUD · <span className="tabular-nums">{cloudOnlySongs.length}</span>
+                </span>
+                <Cloud className="size-2.5 text-led-cyan/70" />
+              </div>
+              <ul>
+                {cloudOnlySongs.map((remote) => (
+                  <li key={remote.id} className="group">
+                    <button
+                      type="button"
+                      onClick={() => onOpenCloudSong(remote.id)}
+                      title="Download to this browser and open"
+                      className="flex h-7 w-full cursor-pointer items-center gap-1.5 px-2.5 text-left font-mono transition-colors hover:bg-panel-raised/80"
+                    >
+                      <CloudDownload className="size-3 shrink-0 text-led-cyan/70 group-hover:text-led-cyan" />
+                      <span className="min-w-0 flex-1 truncate text-[11px] text-bone/85 group-hover:text-led-cyan">
+                        {remote.title}
+                      </span>
+                      <span className="shrink-0 text-[9px] text-muted/70 tabular-nums">
+                        {Math.round(remote.bpm)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {/* DEMOS section (collapsible) */}
           <section className="border-t border-hairline pt-1.5 pb-3">
             <button
@@ -1181,6 +1326,11 @@ export function LibrarySidebar({
           onDeleteSong={(id) => {
             setMenu(null);
             onDeleteSong(id);
+          }}
+          cloud={cloud}
+          onCloudAction={(action, id) => {
+            setMenu(null);
+            onCloudAction(action, id);
           }}
           onDeleteFolder={(id) => {
             setMenu(null);
@@ -1351,6 +1501,8 @@ interface ContextMenuProps {
   onExportSong: (id: string) => void;
   onDeleteSong: (id: string) => void;
   onDeleteFolder: (id: string) => void;
+  cloud: CloudSync;
+  onCloudAction: (action: CloudMenuAction, id: string) => void;
 }
 
 function ContextMenu({
@@ -1372,11 +1524,16 @@ function ContextMenu({
   onExportSong,
   onDeleteSong,
   onDeleteFolder,
+  cloud,
+  onCloudAction,
 }: ContextMenuProps) {
   const song = menu.kind === "song" ? entries.find((e) => e.id === menu.id) : undefined;
   const folder = menu.kind === "folder" ? folderById.get(menu.id) : undefined;
 
   if (!song && !folder) return null;
+  const cloudState = song ? cloud.stateOf(song) : null;
+  const syncedHere =
+    cloudState !== null && cloudState !== "signed-out" && cloudState !== "other-account";
 
   const itemClass =
     "flex w-full cursor-pointer items-center gap-2 rounded-xs px-2 py-1.5 text-left text-[11px] text-bone/90 transition-colors hover:bg-panel-raised hover:text-bone";
@@ -1427,6 +1584,70 @@ function ContextMenu({
             <Download className="size-3.5 text-muted" />
             <span>Download file</span>
           </button>
+          {cloud.signedIn && (
+            <>
+              <div className="my-1 h-px bg-hairline" />
+              {cloudState === "conflict" && (
+                <>
+                  <p className="px-2 pt-0.5 pb-1 text-[9.5px] leading-snug text-led-red">
+                    Changed here and on another device.
+                  </p>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={itemClass}
+                    onClick={() => onCloudAction("keep-local", song.id)}
+                  >
+                    <CloudUpload className="size-3.5 text-led-cyan" />
+                    <span>Keep this version</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={itemClass}
+                    onClick={() => onCloudAction("take-cloud", song.id)}
+                  >
+                    <CloudDownload className="size-3.5 text-led-amber" />
+                    <span>Use cloud version</span>
+                  </button>
+                </>
+              )}
+              {cloudState === "behind" && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={itemClass}
+                  onClick={() => onCloudAction("take-cloud", song.id)}
+                >
+                  <CloudDownload className="size-3.5 text-led-amber" />
+                  <span>Load cloud version</span>
+                </button>
+              )}
+              {syncedHere ? (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={itemClass}
+                  onClick={() => {
+                    if (menu.kind === "song") setMenu({ ...menu, subview: "uncloud" });
+                  }}
+                >
+                  <CloudOff className="size-3.5 text-muted" />
+                  <span>Stop cloud sync…</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={itemClass}
+                  onClick={() => onCloudAction("enable", song.id)}
+                >
+                  <CloudUpload className="size-3.5 text-led-cyan" />
+                  <span>Save to cloud</span>
+                </button>
+              )}
+            </>
+          )}
           <div className="my-1 h-px bg-hairline" />
           <button
             type="button"
@@ -1577,8 +1798,11 @@ function ContextMenu({
         <div className="space-y-2 p-1.5">
           <p className="text-[10px] leading-snug text-bone">
             Delete <span className="font-semibold text-led-red">“{song.title}”</span> from this
-            browser?
+            browser{syncedHere ? " and the cloud" : ""}?
           </p>
+          {syncedHere && song.cloud?.visibility !== "private" && (
+            <p className="text-[9.5px] leading-snug text-muted">Its share link stops working.</p>
+          )}
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -1586,6 +1810,34 @@ function ContextMenu({
               className="flex-1 cursor-pointer rounded-xs border border-led-red/60 bg-led-red/15 py-1 text-[10px] font-bold text-led-red hover:bg-led-red/25"
             >
               DELETE
+            </button>
+            <button
+              type="button"
+              onClick={() => setMenu(null)}
+              className="flex-1 cursor-pointer rounded-xs border border-hairline bg-panel-raised py-1 text-[10px] text-muted hover:text-bone"
+            >
+              KEEP
+            </button>
+          </div>
+        </div>
+      )}
+
+      {menu.subview === "uncloud" && song && (
+        <div className="space-y-2 p-1.5">
+          <p className="text-[10px] leading-snug text-bone">
+            Remove the cloud copy of <span className="font-semibold">“{song.title}”</span>?
+          </p>
+          <p className="text-[9.5px] leading-snug text-muted">
+            It stays in this browser. Other devices keep their own copy, and its share link stops
+            working.
+          </p>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onCloudAction("disable", song.id)}
+              className="flex-1 cursor-pointer rounded-xs border border-led-amber/60 bg-led-amber/15 py-1 text-[10px] font-bold text-led-amber hover:bg-led-amber/25"
+            >
+              REMOVE
             </button>
             <button
               type="button"

@@ -2,6 +2,7 @@ import type { AppConfigResponse, HealthResponse } from "@strack/schema";
 import { Hono } from "hono";
 import { enabledProviders, getAuth, isAuthConfigured } from "./auth";
 import type { AppEnv } from "./env";
+import { sharedSongRoutes, songRoutes } from "./songs";
 
 const app = new Hono<AppEnv>();
 
@@ -39,6 +40,9 @@ app.on(["GET", "POST"], "/api/auth/*", (c) => {
   }
   return auth.handler(c.req.raw);
 });
+
+app.route("/api/songs", songRoutes);
+app.route("/api/p", sharedSongRoutes);
 
 app.all("/api/*", (c) => {
   return c.json({ error: "Not found" }, 404);

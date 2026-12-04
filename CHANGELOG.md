@@ -6,6 +6,19 @@ All notable changes to Strack are listed here, newest first. The app's **WHAT'S 
 Versions follow [Semantic Versioning](https://semver.org): while Strack is pre-1.0, each
 meaningful deploy bumps the minor version and fixes bump the patch version.
 
+## [0.10.0] - 2026-12-04
+
+### Added
+
+- **Cloud saves, one song at a time**: when signed in, open a song's menu in the library and pick **Save to cloud**. From then on its changes sync a couple of seconds after you edit, and the song shows a cloud icon. Songs you don't save to the cloud never leave this browser.
+- **Your cloud songs on every device**: sign in on another computer and they appear under **IN THE CLOUD** in the library; click one to bring it in. Newer versions load by themselves when you open Strack.
+- **Short share links**: **SHARE → CREATE SHORT LINK** gives you a `strack.fm/p/…` link. Whoever opens it can play the song, switch scenes and **SAVE A COPY & EDIT**, no account needed. The link follows your later edits; **MAKE PRIVATE** turns it off.
+- **Edited in two places?** If a song changed both here and on another device, its menu lets you keep this version or load the cloud one. Your version is saved as a copy first, so nothing gets lost.
+
+### Changed
+
+- The **LOCAL** badge in the library header now shows cloud sync status when you're signed in: **SYNCED**, **SYNCING**, **OFFLINE** or **CHECK**. Playing, editing and saving still work offline and without an account.
+
 ## [0.9.0] - 2026-12-04
 
 ### Added

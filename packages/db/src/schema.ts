@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 // --- Better Auth core tables ---------------------------------------------------------------
 // Table and property names follow Better Auth's defaults (`user`, `session`, `account`,
@@ -76,5 +76,31 @@ export const authSchema = { user, session, account, verification };
 export type UserRow = typeof user.$inferSelect;
 
 // --- Cloud song library --------------------------------------------------------------------
-// The `songs` table lands with the cloud library slice (server-assigned share ids, visibility,
-// forks). It is deliberately not part of the auth migration.
+// Local `localStorage` stays the source of truth on each device: a row here is the cloud copy
+// of a song its owner marked CLOUD (or shared). `id` is the short server id used in `/p/:id`
+// links; the local song id travels inside `doc`.
+
+export const songs = sqliteTable(
+  "songs",
+  {
+    /** Short base62 id assigned by the server, also the share id (`/p/:id`). */
+    id: text("id").primaryKey(),
+    ownerId: text("owner_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    bpm: real("bpm").notNull(),
+    visibility: text("visibility", { enum: ["private", "unlisted", "public"] })
+      .notNull()
+      .default("private"),
+    /** Bumped on every document write; clients send it back so stale writes get a 409. */
+    revision: integer("revision").notNull().default(1),
+    /** The SongDocument as JSON (validated by `songDocumentSchema` before every write). */
+    doc: text("doc").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("songs_owner_updated_idx").on(table.ownerId, table.updatedAt)],
+);
+
+export type SongRow = typeof songs.$inferSelect;

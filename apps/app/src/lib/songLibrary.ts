@@ -1,8 +1,10 @@
 import {
   libraryFolderSchema,
   songDocumentSchema,
+  songVisibilitySchema,
   type LibraryFolder,
   type SongDocument,
+  type SongVisibility,
 } from "@strack/schema";
 
 /**
@@ -17,6 +19,9 @@ import {
  * - `strack:folder-open`    → string[] of expanded folder ids
  *
  * Every read is validated; corrupt entries are skipped, never thrown.
+ *
+ * Cloud: an entry's `cloud` links it to its server copy (`/api/songs/:id`). Local storage stays
+ * the source of truth; `cloud.dirty` marks local edits the server has not seen yet.
  */
 
 const INDEX_KEY = "strack:library";
@@ -29,6 +34,19 @@ const FOLDER_OPEN_KEY = "strack:folder-open";
 export const MAX_FOLDER_DEPTH = 5;
 export const MAX_FOLDER_NAME_LENGTH = 48;
 
+/** Link from a local song to its cloud copy. */
+export interface CloudLink {
+  /** Server id, also the share id in `/p/:id`. */
+  id: string;
+  /** Account that owns the cloud copy: other accounts signed in here never sync it. */
+  ownerId: string;
+  /** Server revision this local copy was last in step with. */
+  revision: number;
+  visibility: SongVisibility;
+  /** Local edits not pushed yet. */
+  dirty: boolean;
+}
+
 export interface LibraryEntry {
   id: string;
   title: string;
@@ -38,6 +56,7 @@ export interface LibraryEntry {
   folderId: string | null;
   createdAt: number;
   updatedAt: number;
+  cloud: CloudLink | null;
 }
 
 export type { LibraryFolder };
@@ -65,6 +84,27 @@ export function newFolderId(): string {
   return `fld-${Date.now().toString(36)}-${randomToken()}`;
 }
 
+function parseCloudLink(value: unknown): CloudLink | null {
+  if (!value || typeof value !== "object") return null;
+  const v = value as Record<string, unknown>;
+  const visibility = songVisibilitySchema.safeParse(v.visibility);
+  if (
+    typeof v.id !== "string" ||
+    typeof v.ownerId !== "string" ||
+    typeof v.revision !== "number" ||
+    !visibility.success
+  ) {
+    return null;
+  }
+  return {
+    id: v.id,
+    ownerId: v.ownerId,
+    revision: v.revision,
+    visibility: visibility.data,
+    dirty: v.dirty === true,
+  };
+}
+
 function parseLibraryEntry(value: unknown): LibraryEntry | null {
   if (!value || typeof value !== "object") return null;
   const v = value as Record<string, unknown>;
@@ -85,6 +125,7 @@ function parseLibraryEntry(value: unknown): LibraryEntry | null {
     folderId: typeof v.folderId === "string" && v.folderId.length > 0 ? v.folderId : null,
     createdAt: v.createdAt,
     updatedAt: v.updatedAt,
+    cloud: parseCloudLink(v.cloud),
   };
 }
 
@@ -124,11 +165,19 @@ export function loadSong(id: string): SongDocument | null {
   }
 }
 
+export function getSongEntry(id: string): LibraryEntry | null {
+  return listSongs().find((e) => e.id === id) ?? null;
+}
+
 /**
  * Writes a song and refreshes its index entry. Throws on quota / storage errors so the
- * caller can tell the user their work is not being saved.
+ * caller can tell the user their work is not being saved. A cloud-linked song is marked
+ * dirty unless `cloud` is given (a pull from the server passes the fresh link).
  */
-export function saveSong(song: SongDocument, options?: { folderId?: string | null }): LibraryEntry {
+export function saveSong(
+  song: SongDocument,
+  options?: { folderId?: string | null; cloud?: CloudLink | null },
+): LibraryEntry {
   const store = storage();
   if (!store) {
     throw new Error("Local storage is unavailable in this browser");
@@ -147,6 +196,12 @@ export function saveSong(song: SongDocument, options?: { folderId?: string | nul
     folderId,
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
+    cloud:
+      options && "cloud" in options
+        ? (options.cloud ?? null)
+        : existing?.cloud
+          ? { ...existing.cloud, dirty: true }
+          : null,
   };
   store.setItem(SONG_PREFIX + song.id, JSON.stringify(song));
   writeIndex([entry, ...entries.filter((e) => e.id !== song.id)]);
@@ -166,8 +221,35 @@ export function renameSong(id: string, rawTitle: string): LibraryEntry | null {
   if (doc) {
     store.setItem(SONG_PREFIX + id, JSON.stringify({ ...doc, title }));
   }
-  const updated: LibraryEntry = { ...existing, title, updatedAt: now };
+  const updated: LibraryEntry = {
+    ...existing,
+    title,
+    updatedAt: now,
+    cloud: existing.cloud ? { ...existing.cloud, dirty: true } : null,
+  };
   writeIndex([updated, ...entries.filter((e) => e.id !== id)]);
+  return updated;
+}
+
+/**
+ * Updates only the cloud link (no content change). `update` receives the current link and
+ * returns the next one; returning null unlinks. Returns the new entry, or null if missing.
+ */
+export function updateCloudLink(
+  id: string,
+  update: (link: CloudLink | null) => CloudLink | null,
+): LibraryEntry | null {
+  const store = storage();
+  if (!store) return null;
+  const entries = listSongs();
+  const existing = entries.find((e) => e.id === id);
+  if (!existing) return null;
+  const updated: LibraryEntry = { ...existing, cloud: update(existing.cloud) };
+  try {
+    writeIndex(entries.map((e) => (e.id === id ? updated : e)));
+  } catch {
+    return null;
+  }
   return updated;
 }
 

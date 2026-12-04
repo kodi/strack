@@ -17,9 +17,12 @@ import { ShareModal } from "@/components/ShareModal";
 import { Toast, type ToastMessage, type ToastTone } from "@/components/Toast";
 import { TrackerMatrix } from "@/components/TrackerMatrix";
 import { TransportBar, type SaveState } from "@/components/TransportBar";
+import type { CloudMenuAction } from "@/components/LibrarySidebar";
 import { CHANNEL_PALETTE } from "@/data/defaultSong";
 import { createBlankSong, DEMO_SONGS } from "@/data/demoSongs";
 import { strackEngine, type EngineSnapshot, type MixerStatics } from "@/engine/strackEngine";
+import { useCloudSync } from "@/hooks/useCloudSync";
+import { authClient, useAppConfig } from "@/lib/auth";
 import { hasUnseenChangelog, markChangelogSeen } from "@/lib/changelog";
 import { cn } from "@/lib/cn";
 import {
@@ -198,6 +201,8 @@ function TrackerWorkspacePage() {
     initial.saved ? JSON.stringify(initial.song) : null,
   );
   const saveErrorShownRef = useRef(false);
+  // Set once the cloud hook exists below; local saves never wait on it
+  const notifySavedRef = useRef<(id: string) => void>(() => {});
   const placeholderIdRef = useRef<string | null>(initial.placeholder ? initial.song.id : null);
 
   const writeSong = useCallback(
@@ -214,6 +219,7 @@ function TrackerWorkspacePage() {
         saveErrorShownRef.current = false;
         setSaveState("saved");
         setLibrary(listSongs());
+        notifySavedRef.current(doc.id);
         return true;
       } catch {
         setSaveState("error");
@@ -369,6 +375,7 @@ function TrackerWorkspacePage() {
       }
       if (renameSong(id, trimmed)) {
         setLibrary(listSongs());
+        notifySavedRef.current(id);
       }
     },
     [writeSong],
@@ -406,6 +413,7 @@ function TrackerWorkspacePage() {
   const handleDeleteSong = useCallback(
     (id: string) => {
       const entry = listSongs().find((e) => e.id === id);
+      if (entry) cloudRef.current?.forget(entry);
       deleteSong(id);
       const remaining = listSongs();
       setLibrary(remaining);
@@ -546,6 +554,66 @@ function TrackerWorkspacePage() {
       window.removeEventListener("hashchange", onHashChange);
     };
   }, [addAndOpenSong, showToast, writeSong]);
+
+  // --- Cloud sync (optional accounts) --------------------------------------------------------
+  const { data: appConfig } = useAppConfig();
+  const authEnabled = Boolean(appConfig?.auth.enabled);
+  const { data: session } = authClient.useSession();
+  const refreshLibrary = useCallback(() => setLibrary(listSongs()), []);
+
+  const cloud = useCloudSync({
+    enabled: authEnabled,
+    userId: authEnabled ? (session?.user.id ?? null) : null,
+    library,
+    currentSongId: song.id,
+    refreshLibrary,
+    flushOpenSong: flushSave,
+    // Not playing, and nothing in the workspace that isn't saved yet (an autosave still
+    // pending for an unchanged song is fine: it is skipped as identical)
+    canReplaceOpenSong: () =>
+      !strackEngine.getSnapshot().playing &&
+      JSON.stringify(songRef.current) === lastSavedJsonRef.current,
+    replaceOpenSong: (doc) => {
+      openSongDocument(doc, true);
+      showToast("info", `Loaded the newer version of “${doc.title}” from the cloud.`);
+    },
+    showToast,
+  });
+  notifySavedRef.current = cloud.notifySaved;
+  const cloudRef = useRef(cloud);
+  cloudRef.current = cloud;
+
+  const handleCloudAction = useCallback(
+    (action: CloudMenuAction, id: string) => {
+      const c = cloudRef.current;
+      void (async () => {
+        if (action === "enable") {
+          if (await c.enable(id)) showToast("ok", "Saved to the cloud. Changes now sync.");
+        } else if (action === "disable") {
+          if (await c.disable(id))
+            showToast("info", "Removed the cloud copy. Kept in this browser.");
+        } else if (action === "keep-local") {
+          await c.keepLocal(id);
+        } else {
+          await c.takeCloud(id);
+        }
+      })();
+    },
+    [showToast],
+  );
+
+  const handleOpenCloudSong = useCallback(
+    (cloudId: string) => {
+      void (async () => {
+        flushSave();
+        const doc = await cloudRef.current.download(cloudId);
+        if (!doc) return;
+        openSongDocument(doc, true);
+        collapseOnMobile();
+      })();
+    },
+    [collapseOnMobile, flushSave, openSongDocument],
+  );
 
   // --- Mixer as code -----------------------------------------------------------------------
   /** Runs the MIXER code: plain numbers move the strips, patterns become live automation. */
@@ -963,6 +1031,9 @@ function TrackerWorkspacePage() {
           onRenameFolder={handleRenameFolder}
           onMoveFolder={handleMoveFolder}
           onDeleteFolder={handleDeleteFolder}
+          cloud={cloud}
+          onCloudAction={handleCloudAction}
+          onOpenCloudSong={handleOpenCloudSong}
         />
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -1121,7 +1192,27 @@ function TrackerWorkspacePage() {
         </div>
       </footer>
 
-      {shareOpen && <ShareModal song={song} onClose={closeShare} />}
+      {shareOpen && (
+        <ShareModal
+          song={song}
+          cloud={
+            cloud.enabled
+              ? {
+                  signedIn: cloud.signedIn,
+                  link: (() => {
+                    const entry = library.find((e) => e.id === song.id);
+                    return entry?.cloud && entry.cloud.ownerId === session?.user.id
+                      ? entry.cloud
+                      : null;
+                  })(),
+                  onCreateLink: async () => (await cloud.enable(song.id, "unlisted")) !== null,
+                  onMakePrivate: () => cloud.setVisibility(song.id, "private"),
+                }
+              : null
+          }
+          onClose={closeShare}
+        />
+      )}
       {changelogOpen && <ChangelogModal onClose={closeChangelog} />}
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />

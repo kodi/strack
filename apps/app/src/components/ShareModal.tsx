@@ -1,7 +1,20 @@
 import type { SongDocument } from "@strack/schema";
-import { Check, Copy, Download, ExternalLink, FileJson, Link2, Share2, X } from "lucide-react";
+import {
+  Check,
+  Cloud,
+  Copy,
+  Download,
+  ExternalLink,
+  FileJson,
+  Link2,
+  Lock,
+  Share2,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { shareUrlFor } from "@/lib/cloudApi";
 import { cn } from "@/lib/cn";
+import type { CloudLink } from "@/lib/songLibrary";
 import {
   buildShareUrl,
   copyToClipboard,
@@ -15,14 +28,25 @@ import { songToStrudelCode, strudelReplUrl } from "@/lib/strudelExport";
 /** Above this, some chat apps and URL shorteners start truncating links. */
 const LONG_LINK_CHARS = 8000;
 
+/** Short `/p/:id` links; present only when the server offers accounts. */
+export interface ShareCloudProps {
+  signedIn: boolean;
+  /** This song's cloud copy owned by the signed-in account, if any. */
+  link: CloudLink | null;
+  onCreateLink: () => Promise<boolean>;
+  onMakePrivate: () => Promise<boolean>;
+}
+
 interface ShareModalProps {
   song: SongDocument;
+  cloud: ShareCloudProps | null;
   onClose: () => void;
 }
 
-export function ShareModal({ song, onClose }: ShareModalProps) {
+export function ShareModal({ song, cloud, onClose }: ShareModalProps) {
   const [shareUrl, setShareUrl] = useState<string | null>(null);
-  const [copied, setCopied] = useState<"link" | "code" | null>(null);
+  const [copied, setCopied] = useState<"link" | "code" | "short" | null>(null);
+  const [cloudBusy, setCloudBusy] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const strudelCode = useMemo(() => songToStrudelCode(song), [song]);
   const replUrl = useMemo(() => strudelReplUrl(strudelCode), [strudelCode]);
@@ -54,7 +78,7 @@ export function ShareModal({ song, onClose }: ShareModalProps) {
     return () => window.clearTimeout(t);
   }, [copied]);
 
-  const copy = async (what: "link" | "code", text: string) => {
+  const copy = async (what: "link" | "code" | "short", text: string) => {
     const ok = await copyToClipboard(text);
     setCopyFailed(!ok);
     if (ok) setCopied(what);
@@ -93,6 +117,74 @@ export function ShareModal({ song, onClose }: ShareModalProps) {
         </div>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 font-mono">
+          {/* Short cloud link (/p/:id) */}
+          {cloud && (
+            <section>
+              <SectionTitle icon={<Cloud className="size-3" />} title="SHORT LINK" />
+              {!cloud.signedIn ? (
+                <p className="text-[10px] leading-snug text-muted">
+                  Sign in (top right) for a short link like{" "}
+                  <span className="text-bone">strack.fm/p/…</span> that follows your later edits.
+                  The link below works without an account.
+                </p>
+              ) : cloud.link && cloud.link.visibility !== "private" ? (
+                <>
+                  <div className="flex gap-1.5">
+                    <input
+                      readOnly
+                      value={shareUrlFor(cloud.link.id)}
+                      onFocus={(e) => e.currentTarget.select()}
+                      aria-label="Short link"
+                      className="min-w-0 flex-1 rounded border border-hairline bg-[#06080b] px-2 py-1.5 text-[11px] text-led-cyan focus:border-led-cyan/60 focus:outline-none"
+                    />
+                    <ActionButton
+                      onClick={() => cloud.link && void copy("short", shareUrlFor(cloud.link.id))}
+                      primary
+                    >
+                      {copied === "short" ? (
+                        <Check className="size-3.5" />
+                      ) : (
+                        <Copy className="size-3.5" />
+                      )}
+                      {copied === "short" ? "COPIED" : "COPY LINK"}
+                    </ActionButton>
+                    <ActionButton
+                      disabled={cloudBusy}
+                      onClick={() => {
+                        setCloudBusy(true);
+                        void cloud.onMakePrivate().finally(() => setCloudBusy(false));
+                      }}
+                    >
+                      <Lock className="size-3.5" />
+                      MAKE PRIVATE
+                    </ActionButton>
+                  </div>
+                  <p className="mt-1.5 text-[10px] leading-snug text-muted">
+                    Anyone with the link can play it and save their own copy. Your later edits show
+                    up there too. MAKE PRIVATE turns the link off and keeps the cloud copy.
+                  </p>
+                </>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <ActionButton
+                    primary
+                    disabled={cloudBusy}
+                    onClick={() => {
+                      setCloudBusy(true);
+                      void cloud.onCreateLink().finally(() => setCloudBusy(false));
+                    }}
+                  >
+                    <Link2 className="size-3.5" />
+                    {cloudBusy ? "CREATING…" : "CREATE SHORT LINK"}
+                  </ActionButton>
+                  <span className="text-[10px] leading-snug text-muted">
+                    Saves the song to the cloud and makes a link that follows your later edits.
+                  </span>
+                </div>
+              )}
+            </section>
+          )}
+
           {/* Share link */}
           <section>
             <SectionTitle icon={<Link2 className="size-3" />} title="SHARE LINK" />
