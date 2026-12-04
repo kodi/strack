@@ -88,14 +88,9 @@ export function TrackerMatrix({
               canDelete={song.channels.length > 1}
               onUpdate={(patch) => onUpdateChannel(channel.id, patch)}
               onDelete={() => onDeleteChannel(channel.id)}
-              muteSolo={
-                mixerOpen
-                  ? undefined
-                  : {
-                      onToggleMute: () => onToggleMute(channel.id),
-                      onToggleSolo: () => onToggleSolo(channel.id),
-                    }
-              }
+              onToggleMute={() => onToggleMute(channel.id)}
+              onToggleSolo={() => onToggleSolo(channel.id)}
+              showMuteSolo={!mixerOpen}
               isLast={idx === song.channels.length - 1}
             />
           </div>

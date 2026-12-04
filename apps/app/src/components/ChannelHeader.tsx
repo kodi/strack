@@ -56,8 +56,10 @@ interface ChannelHeaderProps {
   canDelete: boolean;
   onUpdate: (patch: Partial<ChannelStrip>) => void;
   onDelete: () => void;
-  /** Compact Mute/Solo pads, shown when the mixer console is collapsed. */
-  muteSolo?: { onToggleMute: () => void; onToggleSolo: () => void };
+  onToggleMute: () => void;
+  onToggleSolo: () => void;
+  /** Show compact Mute/Solo pads (when the mixer console is collapsed). */
+  showMuteSolo?: boolean;
   isLast?: boolean;
 }
 
@@ -69,7 +71,9 @@ export function ChannelHeader({
   canDelete,
   onUpdate,
   onDelete,
-  muteSolo,
+  onToggleMute,
+  onToggleSolo,
+  showMuteSolo = false,
   isLast = false,
 }: ChannelHeaderProps) {
   const isAudible = anySolo ? channel.solo : !channel.muted;
@@ -112,11 +116,11 @@ export function ChannelHeader({
           )}
         />
 
-        {muteSolo && (
+        {showMuteSolo && (
           <div className="flex items-center gap-0.5">
             <button
               type="button"
-              onClick={muteSolo.onToggleMute}
+              onClick={onToggleMute}
               aria-pressed={channel.muted}
               className={cn(
                 "flex size-5 cursor-pointer items-center justify-center rounded-xs border font-mono text-[9px] font-bold transition-colors",
@@ -130,7 +134,7 @@ export function ChannelHeader({
             </button>
             <button
               type="button"
-              onClick={muteSolo.onToggleSolo}
+              onClick={onToggleSolo}
               aria-pressed={channel.solo}
               className={cn(
                 "flex size-5 cursor-pointer items-center justify-center rounded-xs border font-mono text-[9px] font-bold transition-colors",
@@ -165,8 +169,13 @@ export function ChannelHeader({
         )}
       </div>
 
-      {/* FT2 Per-Channel Phosphor Oscilloscope */}
+      {/* FT2 Per-Channel Phosphor Oscilloscope: click to mute, like FT2's channel scopes */}
       <Oscilloscope
+        onClick={onToggleMute}
+        title={
+          (channel.muted ? "Click to unmute" : "Click to mute") +
+          (index < 8 ? ` (Alt+${index + 1})` : "")
+        }
         getAnalyser={getOrbitAnalyser}
         active={playing}
         muted={!isAudible}
