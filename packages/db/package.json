@@ -9,6 +9,7 @@
   },
   "scripts": {
     "check": "pnpm typecheck",
+    "db:generate": "drizzle-kit generate",
     "typecheck": "tsgo --noEmit"
   },
   "dependencies": {
@@ -16,6 +17,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "catalog:",
+    "drizzle-kit": "catalog:",
     "typescript": "catalog:"
   }
 }

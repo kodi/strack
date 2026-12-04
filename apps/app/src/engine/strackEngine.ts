@@ -103,7 +103,7 @@ async function runTranspiledCode(code: string): Promise<unknown> {
     emitWidgets: false,
   });
   const body = `"use strict"; return (async () => { ${output} })();`;
-  // eslint-disable-next-line @typescript-eslint/no-implied-eval -- intentional Strudel live-code evaluation
+  // Intentional: Strudel live code is evaluated in the page
   const fn = new Function(body) as () => Promise<unknown>;
   return await fn();
 }

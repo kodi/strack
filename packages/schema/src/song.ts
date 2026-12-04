@@ -80,3 +80,20 @@ export const healthResponseSchema = z.object({
 });
 
 export type HealthResponse = z.infer<typeof healthResponseSchema>;
+
+// --- Accounts (optional) --------------------------------------------------------------------
+
+/** Better Auth social provider ids. `twitter` is X. */
+export const authProviderIdSchema = z.enum(["github", "twitter"]);
+
+export type AuthProviderId = z.infer<typeof authProviderIdSchema>;
+
+export const appConfigResponseSchema = z.object({
+  auth: z.object({
+    /** False when the server has no auth secrets/database: the app stays local-only. */
+    enabled: z.boolean(),
+    providers: z.array(authProviderIdSchema),
+  }),
+});
+
+export type AppConfigResponse = z.infer<typeof appConfigResponseSchema>;

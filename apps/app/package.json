@@ -1,6 +1,6 @@
 {
   "name": "@strack/app",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -30,6 +30,7 @@
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
     "acorn": "^8.19.0",
+    "better-auth": "catalog:",
     "clsx": "^2.1.1",
     "hono": "catalog:",
     "lucide-react": "^1.16.0",

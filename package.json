@@ -1,6 +1,6 @@
 {
   "name": "strack",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-or-later",
@@ -8,13 +8,17 @@
   "scripts": {
     "build": "pnpm -r --if-present build",
     "check": "pnpm lint && pnpm format:check && pnpm typecheck",
+    "db:generate": "pnpm --filter @strack/db db:generate",
+    "db:migrate:local": "pnpm --filter @strack/app exec wrangler d1 migrations apply DB --local",
+    "db:migrate:prod": "pnpm --filter @strack/app exec wrangler d1 migrations apply DB --remote",
     "deploy": "pnpm --filter @strack/app build && pnpm --filter @strack/app deploy",
     "dev": "pnpm --filter @strack/app dev",
-    "dev:worker": "pnpm --filter @strack/app dev:worker",
+    "dev:worker": "bash scripts/dev-worker.sh",
     "format": "oxfmt apps packages",
     "format:check": "oxfmt --check apps packages",
     "lint": "oxlint apps packages",
     "lint:fix": "oxlint --fix apps packages",
+    "secrets:push": "bash scripts/secrets-push.sh prd",
     "typecheck": "pnpm -r --if-present typecheck"
   },
   "devDependencies": {

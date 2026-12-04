@@ -1,4 +1,4 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "ignorePatterns": ["apps/app/src/routeTree.gen.ts"]
+  "ignorePatterns": ["apps/app/src/routeTree.gen.ts", "apps/app/migrations/meta/**"]
 }

@@ -1,0 +1,5 @@
+# Doppler project for this repo (no secrets here). `doppler run` in the repo uses `dev`;
+# production secrets are pushed explicitly with `pnpm secrets:push` (config `prd`).
+setup:
+  - project: strack
+    config: dev

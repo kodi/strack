@@ -14,6 +14,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { AccountMenu } from "@/components/AccountMenu";
 import { Oscilloscope, type OscilloscopeMode } from "@/components/Oscilloscope";
 import { strackEngine } from "@/engine/strackEngine";
 import { APP_VERSION } from "@/lib/changelog";
@@ -458,6 +459,8 @@ export function TransportBar({
             </div>
           )}
         </div>
+
+        <AccountMenu />
       </div>
     </header>
   );

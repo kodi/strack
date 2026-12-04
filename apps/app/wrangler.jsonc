@@ -16,4 +16,29 @@
       "custom_domain": true,
     },
   ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "strack-prod",
+      // Local dev uses a local D1 under .wrangler/ (never this remote database).
+      "database_id": "bd246d64-e688-49a3-b51f-775940d6ab0b",
+      "migrations_dir": "migrations",
+    },
+  ],
+  // Public, non-secret config. Local dev overrides BETTER_AUTH_URL from Doppler (`dev`).
+  "vars": {
+    "BETTER_AUTH_URL": "https://strack.fm",
+  },
+  // Secrets live in Doppler (`strack` project), never in this repo:
+  // - `wrangler dev` reads only these keys from the process env (see scripts/dev-worker.sh)
+  // - `wrangler deploy` refuses to ship while any of them is missing on the Worker
+  "secrets": {
+    "required": [
+      "BETTER_AUTH_SECRET",
+      "GITHUB_CLIENT_ID",
+      "GITHUB_CLIENT_SECRET",
+      "X_CLIENT_ID",
+      "X_CLIENT_SECRET",
+    ],
+  },
 }

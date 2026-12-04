@@ -1,4 +1,6 @@
 export {
+  appConfigResponseSchema,
+  authProviderIdSchema,
   cellKey,
   channelStripSchema,
   healthResponseSchema,
@@ -10,6 +12,8 @@ export {
 } from "./song";
 
 export type {
+  AppConfigResponse,
+  AuthProviderId,
   ChannelStrip,
   HealthResponse,
   LibraryFolder,

@@ -6,6 +6,12 @@ All notable changes to Strack are listed here, newest first. The app's **WHAT'S 
 Versions follow [Semantic Versioning](https://semver.org): while Strack is pre-1.0, each
 meaningful deploy bumps the minor version and fixes bump the patch version.
 
+## [0.9.0] - 2026-12-04
+
+### Added
+
+- **Optional sign-in with GitHub or X**: a **SIGN IN** button at the right of the transport bar. Accounts are the groundwork for cloud saves and share links, coming next. Everything else keeps working without an account, offline included, and your songs stay in this browser.
+
 ## [0.8.0] - 2026-12-04
 
 ### Added

@@ -177,7 +177,6 @@ export function CodeCellEditor({
       viewRef.current = null;
     };
     // Only recreate editor if structural editor props change
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [compact, showLineNumbers, placeholder]);
 
   useEffect(() => {
