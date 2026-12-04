@@ -7,19 +7,20 @@ import { dbToGain, gainToDb, MAX_GAIN } from "@/lib/mixerTaper";
  *
  *   mixer({
  *     master: { gain: 0 },
- *     drums: { gain: -5.2, pan: -0.2, lpf: 3200 },
+ *     drums: { gain: -5.2, pan: -0.2, lpf: 3200, lpq: 6 },
  *     pads: { lpf: sine.range(800, 5000).slow(16) },   // automation
  *   })
  *
- * Units in code are musician units: gain in dB, pan -1 (L) … 1 (R), lpf in Hz.
- * The GUI stores linear gain, pan 0..1 and lpf Hz; the helpers below convert both ways.
+ * Units in code are musician units: gain in dB, pan -1 (L) … 1 (R), lpf in Hz, lpq (resonance) 0..50.
+ * The GUI stores linear gain, pan 0..1, lpf Hz and lpq as-is; the helpers below convert both ways.
  *
  * GUI → code edits only ever touch one numeric literal (or insert one property), so hand-written
  * code, comments and pattern-valued entries survive. Non-literal values are never rewritten.
  */
 
-export type MixerParam = "gain" | "pan" | "lpf";
-export const MIXER_PARAMS: ReadonlyArray<MixerParam> = ["gain", "pan", "lpf"];
+export type MixerParam = "gain" | "pan" | "lpf" | "lpq";
+export const MIXER_PARAMS: ReadonlyArray<MixerParam> = ["gain", "pan", "lpf", "lpq"];
+export const MAX_LPQ = 50;
 export const MASTER_LABEL = "master";
 
 const RESERVED = new Set([
@@ -95,6 +96,7 @@ export function formatMixerValue(param: MixerParam, stateValue: number): string 
     const text = trimNumber(Math.round((stateValue - 0.5) * 200) / 100, 2);
     return text === "-0" ? "0" : text;
   }
+  if (param === "lpq") return trimNumber(Math.round(stateValue * 10) / 10, 1);
   return String(Math.round(stateValue));
 }
 
@@ -113,6 +115,12 @@ export function codeToStateValue(
       return { ok: false, error: `pan ${value} must be between -1 and 1` };
     return { ok: true, value: (value + 1) / 2 };
   }
+  if (param === "lpq") {
+    if (value < 0 || value > MAX_LPQ) {
+      return { ok: false, error: `lpq ${value} must be between 0 and ${MAX_LPQ}` };
+    }
+    return { ok: true, value };
+  }
   if (value < 20 || value > 20000) {
     return { ok: false, error: `lpf ${value} Hz must be between 20 and 20000` };
   }
@@ -123,19 +131,21 @@ export function codeToStateValue(
 export function automationToStateValue(param: MixerParam, value: number): number {
   if (param === "gain") return Math.min(MAX_GAIN, dbToGain(Math.min(6, value)));
   if (param === "pan") return (Math.max(-1, Math.min(1, value)) + 1) / 2;
+  if (param === "lpq") return Math.max(0, Math.min(MAX_LPQ, value));
   return Math.max(20, Math.min(20000, value));
 }
 
 function isDefault(param: MixerParam, stateValue: number): boolean {
   if (param === "pan") return Math.abs(stateValue - 0.5) < 0.005;
   if (param === "lpf") return stateValue >= 19900;
+  if (param === "lpq") return !Number.isFinite(stateValue) || Math.abs(stateValue - 1) < 0.05;
   return Math.abs(stateValue - 1) < 1e-4;
 }
 
 // --- Generation -----------------------------------------------------------------------------
 
 export const MIXER_CODE_HEADER = `// MIXER: edit here or with the faders, both stay in sync. ⌘↵ applies.
-// gain in dB · pan -1 (L) … 1 (R) · lpf in Hz (20000 = open)
+// gain in dB · pan -1 (L) … 1 (R) · lpf in Hz (20000 = open) · lpq = lpf resonance 0 … 50
 // Any value can be a pattern, e.g. gain: sine.range(-12, -3).slow(8) or lpf: "<800 4000>"`;
 
 /** Builds the block from the current strips (used while the song has no hand-written block). */
@@ -146,6 +156,7 @@ export function generateMixerCode(song: SongDocument): string {
     const props = [`gain: ${formatMixerValue("gain", channel.gain)}`];
     if (!isDefault("pan", channel.pan)) props.push(`pan: ${formatMixerValue("pan", channel.pan)}`);
     if (!isDefault("lpf", channel.lpf)) props.push(`lpf: ${formatMixerValue("lpf", channel.lpf)}`);
+    if (!isDefault("lpq", channel.lpq)) props.push(`lpq: ${formatMixerValue("lpq", channel.lpq)}`);
     lines.push(`  ${labels.get(channel.id)}: { ${props.join(", ")} },`);
   }
   return `${MIXER_CODE_HEADER}\nmixer({\n${lines.join("\n")}\n})\n`;

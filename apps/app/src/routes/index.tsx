@@ -544,6 +544,7 @@ function TrackerWorkspacePage() {
         solo: false,
         gain: 1,
         lpf: 20000,
+        lpq: 1,
         pan: 0.5,
         activeSceneId: defaultSceneId,
       };

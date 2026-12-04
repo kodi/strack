@@ -18,6 +18,7 @@ function strip(
     solo: false,
     gain,
     lpf: 20000,
+    lpq: 1,
     pan: 0.5,
     activeSceneId,
   };
@@ -42,7 +43,7 @@ export function createEuphoriaSong(): SongDocument {
     quantize: 1,
     masterGain: 1,
     mixerCode: `// MIXER: edit here or with the faders, both stay in sync. ⌘↵ applies.
-// gain in dB · pan -1 (L) … 1 (R) · lpf in Hz (20000 = open)
+// gain in dB · pan -1 (L) … 1 (R) · lpf in Hz (20000 = open) · lpq = lpf resonance 0 … 50
 // Any value can be a pattern, e.g. gain: sine.range(-12, -3).slow(8) or lpf: "<800 4000>"
 mixer({
   master: { gain: 0 },
@@ -164,7 +165,7 @@ export function createDarkEuphoriaSong(): SongDocument {
     quantize: 1,
     masterGain: 1,
     mixerCode: `// MIXER: edit here or with the faders, both stay in sync. ⌘↵ applies.
-// gain in dB · pan -1 (L) … 1 (R) · lpf in Hz (20000 = open)
+// gain in dB · pan -1 (L) … 1 (R) · lpf in Hz (20000 = open) · lpq = lpf resonance 0 … 50
 // Any value can be a pattern, e.g. gain: sine.range(-12, -3).slow(8) or lpf: "<800 4000>"
 mixer({
   master: { gain: 0 },
@@ -293,7 +294,7 @@ export function createAbyssSong(): SongDocument {
     quantize: 1,
     masterGain: 1,
     mixerCode: `// MIXER: edit here or with the faders, both stay in sync. ⌘↵ applies.
-// gain in dB · pan -1 (L) … 1 (R) · lpf in Hz (20000 = open)
+// gain in dB · pan -1 (L) … 1 (R) · lpf in Hz (20000 = open) · lpq = lpf resonance 0 … 50
 // Any value can be a pattern, e.g. gain: sine.range(-12, -3).slow(8) or lpf: "<800 4000>"
 mixer({
   master: { gain: 0 },
@@ -473,7 +474,7 @@ export function createUndercurrentSong(): SongDocument {
     quantize: 1,
     masterGain: 1,
     mixerCode: `// MIXER: edit here or with the faders, both stay in sync. ⌘↵ applies.
-// gain in dB · pan -1 (L) … 1 (R) · lpf in Hz (20000 = open)
+// gain in dB · pan -1 (L) … 1 (R) · lpf in Hz (20000 = open) · lpq = lpf resonance 0 … 50
 // Any value can be a pattern, e.g. gain: sine.range(-12, -3).slow(8) or lpf: "<800 4000>"
 mixer({
   master: { gain: 0 },

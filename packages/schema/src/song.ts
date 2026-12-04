@@ -22,6 +22,8 @@ export const channelStripSchema = z.object({
   solo: z.boolean().default(false),
   gain: z.number().min(0).max(2).default(1),
   lpf: z.number().min(20).max(20000).default(20000),
+  /** Resonance (Q) of the channel low-pass, as Strudel's `lpq`. 1 = superdough's default. */
+  lpq: z.number().min(0).max(50).default(1),
   pan: z.number().min(0).max(1).default(0.5),
   activeSceneId: z.string().min(1).nullable().default(null),
 });

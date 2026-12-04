@@ -4,7 +4,7 @@ import { FaderBay } from "@/components/mixer/FaderBay";
 import { Knob } from "@/components/mixer/Knob";
 import { strackEngine } from "@/engine/strackEngine";
 import { cn } from "@/lib/cn";
-import type { MixerParam } from "@/lib/mixerCode";
+import { MAX_LPQ, type MixerParam } from "@/lib/mixerCode";
 
 type AutomationFlags = Partial<Record<MixerParam, true>>;
 type AutomatedValues = Partial<Record<MixerParam, number>>;
@@ -34,7 +34,7 @@ function useAutomatedValues(
         if (v === null) continue;
         next[param] = v;
         const prev = last[param];
-        const epsilon = param === "lpf" ? 5 : 0.002;
+        const epsilon = param === "lpf" ? 5 : param === "lpq" ? 0.05 : 0.002;
         if (prev === undefined || Math.abs(prev - v) > epsilon) changed = true;
       }
       if (changed) {
@@ -70,6 +70,20 @@ function formatLpf(hz: number): string {
   return `${Math.round(hz)}`;
 }
 
+// Square-root taper: most of the travel goes to the musical 0..12 range, the top end screams.
+function lpqToKnob(q: number): number {
+  return Math.sqrt(Math.max(0, Math.min(MAX_LPQ, q)) / MAX_LPQ);
+}
+
+function knobToLpq(pos: number): number {
+  const clamped = Math.max(0, Math.min(1, pos));
+  return Math.round(clamped * clamped * MAX_LPQ * 10) / 10;
+}
+
+function formatLpq(q: number): string {
+  return q < 10 ? q.toFixed(1) : String(Math.round(q));
+}
+
 function formatPan(pan: number): string {
   if (Math.abs(pan - 0.5) < 0.02) return "C";
   const pct = Math.round((pan - 0.5) * 200);
@@ -103,6 +117,7 @@ export function ChannelMixerStrip({
   const live = useAutomatedValues(channel.id, automation, playing);
   const pan = live.pan ?? channel.pan;
   const lpf = live.lpf ?? channel.lpf;
+  const lpq = live.lpq ?? (Number.isFinite(channel.lpq) ? channel.lpq : 1);
   const gain = live.gain ?? channel.gain;
   const isAudible = anySolo ? channel.solo : !channel.muted;
   const shortcutNum = index < 8 ? index + 1 : null;
@@ -122,7 +137,7 @@ export function ChannelMixerStrip({
 
       <div className="flex flex-1 items-stretch justify-center gap-5 px-3 pt-2.5 pb-2">
         {/* Controls column: name, M/S pads, pan & filter knobs */}
-        <div className="flex w-[96px] shrink-0 flex-col gap-2">
+        <div className="flex w-[116px] shrink-0 flex-col gap-2">
           <div className="flex items-center gap-1.5 font-mono">
             <span className="rounded-xs bg-chassis px-1 py-0.5 text-[9px] font-bold text-muted tabular-nums">
               T{String(index + 1).padStart(2, "0")}
@@ -190,6 +205,17 @@ export function ChannelMixerStrip({
               display={formatLpf(lpf)}
               ariaLabel={`${channel.name} low-pass filter`}
               automated={Boolean(automation?.lpf)}
+            />
+            <Knob
+              value={lpqToKnob(lpq)}
+              onChange={(pos) => onUpdate({ lpq: knobToLpq(pos) })}
+              defaultValue={lpqToKnob(1)}
+              color={channel.color}
+              label="RES"
+              display={formatLpq(lpq)}
+              ariaLabel={`${channel.name} filter resonance`}
+              title="Low-pass resonance (lpq). Only heard while LPF is closed below OPEN."
+              automated={Boolean(automation?.lpq)}
             />
           </div>
 

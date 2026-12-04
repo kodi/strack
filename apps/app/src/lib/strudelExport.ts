@@ -8,7 +8,7 @@ import { channelLabels, mixerExpressions, type MixerParam } from "@/lib/mixerCod
  *   mutes any label that starts with `_`, which mirrors Strack's Mute / Solo state.
  * - Every scene of a channel is kept in an array, indexed by a `SCENE` constant, so the
  *   whole arrangement survives the export and scenes can be switched by editing one number.
- * - The channel strip is appended as `.postgain() / .lpf() / .pan() / .orbit()`. Values automated
+ * - The channel strip is appended as `.postgain() / .lpf() / .lpq() / .pan() / .orbit()`. Values automated
  *   by patterns in the MIXER code are exported as those patterns, converted to Strudel units.
  */
 
@@ -46,6 +46,10 @@ function stripChain(
   }
   if (automated.lpf) parts.push(`.lpf(${automated.lpf})`);
   else if (channel.lpf < 19900) parts.push(`.lpf(${Math.round(channel.lpf)})`);
+  if (automated.lpq) parts.push(`.lpq(${automated.lpq})`);
+  else if ((automated.lpf || channel.lpf < 19900) && Math.abs(channel.lpq - 1) > 0.001) {
+    parts.push(`.lpq(${round(channel.lpq, 1)})`);
+  }
   if (automated.pan) parts.push(`.pan(reify(${automated.pan}).fmap((p) => (p + 1) / 2))`);
   else if (Math.abs(channel.pan - 0.5) > 0.005) parts.push(`.pan(${round(channel.pan)})`);
   parts.push(`.orbit(${channel.orbit})`);

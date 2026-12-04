@@ -159,8 +159,12 @@ function applyChannelStripToHap(hap: HapLike, channel: ChannelStrip): HapLike {
         typeof baseVal.cutoff === "number" && Number.isFinite(baseVal.cutoff)
           ? baseVal.cutoff
           : undefined;
-      baseVal.cutoff =
-        existingCutoff !== undefined ? Math.min(existingCutoff, channel.lpf) : channel.lpf;
+      // The strip filter only sets the resonance when it is the one doing the filtering, so a
+      // cell's own darker .lpf().lpq() keeps its character.
+      if (existingCutoff === undefined || channel.lpf <= existingCutoff) {
+        baseVal.cutoff = channel.lpf;
+        if (Math.abs(channel.lpq - 1) > 0.001) baseVal.resonance = channel.lpq;
+      }
     }
 
     if (Math.abs(channel.pan - 0.5) > 0.005) {
@@ -843,12 +847,12 @@ export class StrackEngine {
         return fail(`Unknown channel "${label}". Use one of: ${known}`);
       }
       if (!entry || typeof entry !== "object") {
-        return fail(`${label}: expected { gain, pan, lpf }`);
+        return fail(`${label}: expected { gain, pan, lpf, lpq }`);
       }
       for (const [param, value] of Object.entries(entry as Record<string, unknown>)) {
         if (!MIXER_PARAMS.includes(param as MixerParam) || (isMaster && param !== "gain")) {
           return fail(
-            `${label}.${param}: unknown setting (use ${isMaster ? "gain" : "gain, pan, lpf"})`,
+            `${label}.${param}: unknown setting (use ${isMaster ? "gain" : "gain, pan, lpf, lpq"})`,
           );
         }
         const key = param as MixerParam;
