@@ -6,6 +6,19 @@ All notable changes to Strack are listed here, newest first. The app's **WHAT'S 
 Versions follow [Semantic Versioning](https://semver.org): while Strack is pre-1.0, each
 meaningful deploy bumps the minor version and fixes bump the patch version.
 
+## [0.8.0] - 2026-12-04
+
+### Added
+
+- **Permanent library sidebar**: docked on the left of the workspace and collapsible to a narrow rail (toggle with the rail button or `⌘B` / `Ctrl+B`), remembering its open/collapsed state.
+- **Folders in local library**: create nested folders, rename inline, drag-and-drop or move songs and folders, create or import songs directly inside a folder, and safely delete folders (contents move up instead of being lost).
+- **Filter & sort**: filter songs, folders and demos by name or BPM, and switch between recently edited and A–Z sorting.
+- **Hover inspector bay**: compact file-style rows keep the list scannable while the bottom inspector bay shows full song specs (BPM, channels, scenes, folder path, timestamps) and demo descriptions as you hover.
+
+### Changed
+
+- Removed the overlay SONGS drawer button from the transport bar in favor of the permanent collapsible sidebar.
+
 ## [0.7.1] - 2026-12-04
 
 ### Added

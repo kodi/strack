@@ -3,7 +3,6 @@ import {
   ChevronDown,
   ChevronUp,
   Code2,
-  FolderOpen,
   Keyboard,
   Maximize2,
   Minimize2,
@@ -55,7 +54,6 @@ interface TransportBarProps {
   mixerOpen: boolean;
   onToggleMixer: () => void;
   saveState: SaveState;
-  onOpenLibrary: () => void;
   onOpenShare: () => void;
   onOpenChangelog: () => void;
   changelogUnseen: boolean;
@@ -87,7 +85,6 @@ export function TransportBar({
   mixerOpen,
   onToggleMixer,
   saveState,
-  onOpenLibrary,
   onOpenShare,
   onOpenChangelog,
   changelogUnseen,
@@ -151,16 +148,6 @@ export function TransportBar({
         </div>
 
         <div className="hidden h-5 w-px bg-hairline sm:block" />
-
-        <button
-          type="button"
-          onClick={onOpenLibrary}
-          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded border border-hairline bg-panel-raised px-2.5 font-mono text-[11px] font-medium text-muted transition-colors hover:border-led-amber/50 hover:text-led-amber"
-          title="Song library: your songs, demos, new song, import"
-        >
-          <FolderOpen className="size-3.5" />
-          <span className="hidden sm:inline">SONGS</span>
-        </button>
 
         <div className="flex items-center gap-1">
           <input
@@ -450,6 +437,10 @@ export function TransportBar({
                 <div className="flex justify-between gap-2">
                   <dt className="text-bone">Space</dt>
                   <dd>Play / Stop (outside editor)</dd>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <dt className="text-bone">⌘ / Ctrl + B</dt>
+                  <dd>Toggle library sidebar</dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-bone">Alt + 1..8</dt>

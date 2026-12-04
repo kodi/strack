@@ -63,6 +63,16 @@ export function cellKey(channelId: string, sceneId: string): string {
   return `${channelId}:${sceneId}`;
 }
 
+export const libraryFolderSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).max(48),
+  parentId: z.string().min(1).nullable().default(null),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+});
+
+export type LibraryFolder = z.infer<typeof libraryFolderSchema>;
+
 export const healthResponseSchema = z.object({
   ok: z.literal(true),
   service: z.literal("strack"),

@@ -2,6 +2,7 @@ export {
   cellKey,
   channelStripSchema,
   healthResponseSchema,
+  libraryFolderSchema,
   quantizeCyclesSchema,
   sceneRowSchema,
   songDocumentSchema,
@@ -11,6 +12,7 @@ export {
 export type {
   ChannelStrip,
   HealthResponse,
+  LibraryFolder,
   QuantizeCycles,
   SceneRow,
   SongDocument,

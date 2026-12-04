@@ -9,10 +9,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Minimize2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CellFocusModal } from "@/components/CellFocusModal";
-import { GlobalDrawer, type DrawerTab } from "@/components/GlobalDrawer";
-import { LibraryDrawer } from "@/components/LibraryDrawer";
-import { Oscilloscope, type OscilloscopeMode } from "@/components/Oscilloscope";
 import { ChangelogModal } from "@/components/ChangelogModal";
+import { GlobalDrawer, type DrawerTab } from "@/components/GlobalDrawer";
+import { LibrarySidebar } from "@/components/LibrarySidebar";
+import { Oscilloscope, type OscilloscopeMode } from "@/components/Oscilloscope";
 import { ShareModal } from "@/components/ShareModal";
 import { Toast, type ToastMessage, type ToastTone } from "@/components/Toast";
 import { TrackerMatrix } from "@/components/TrackerMatrix";
@@ -34,14 +34,24 @@ import {
 } from "@/lib/mixerCode";
 import {
   copyTitle,
+  createFolder,
+  deleteFolder,
   deleteSong,
   forkSong,
   getCurrentSongId,
+  getSidebarOpen,
+  listFolders,
   listSongs,
   loadSong,
+  moveFolder,
+  moveSong,
+  renameFolder,
+  renameSong,
   saveSong,
   setCurrentSongId,
+  setSidebarOpen,
   type LibraryEntry,
+  type LibraryFolder,
 } from "@/lib/songLibrary";
 import {
   decodeSongFromHash,
@@ -118,7 +128,10 @@ function TrackerWorkspacePage() {
   songRef.current = song;
 
   const [library, setLibrary] = useState<LibraryEntry[]>(() => listSongs());
-  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [folders, setFolders] = useState<LibraryFolder[]>(() => listFolders());
+  const [sidebarExpanded, setSidebarExpanded] = useState<boolean>(() =>
+    getSidebarOpen(typeof window !== "undefined" ? window.innerWidth >= 1024 : true),
+  );
   const [shareOpen, setShareOpen] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [changelogUnseen, setChangelogUnseen] = useState(hasUnseenChangelog);
@@ -188,15 +201,15 @@ function TrackerWorkspacePage() {
   const placeholderIdRef = useRef<string | null>(initial.placeholder ? initial.song.id : null);
 
   const writeSong = useCallback(
-    (doc: SongDocument): boolean => {
+    (doc: SongDocument, options?: { folderId?: string | null }): boolean => {
       if (doc.id === placeholderIdRef.current) return true;
       const json = JSON.stringify(doc);
-      if (json === lastSavedJsonRef.current) {
+      if (json === lastSavedJsonRef.current && options === undefined) {
         setSaveState("saved");
         return true;
       }
       try {
-        saveSong(doc);
+        saveSong(doc, options);
         lastSavedJsonRef.current = json;
         saveErrorShownRef.current = false;
         setSaveState("saved");
@@ -245,7 +258,10 @@ function TrackerWorkspacePage() {
     };
     // Another tab changed the library: refresh the list (the open song stays as it is here)
     const onStorage = (e: StorageEvent) => {
-      if (e.key === null || e.key.startsWith("strack:")) setLibrary(listSongs());
+      if (e.key === null || e.key.startsWith("strack:")) {
+        setLibrary(listSongs());
+        setFolders(listFolders());
+      }
     };
     window.addEventListener("pagehide", onHide);
     document.addEventListener("visibilitychange", onVisibility);
@@ -276,19 +292,34 @@ function TrackerWorkspacePage() {
 
   /** Saves a brand-new song (fresh id) into the library and opens it. */
   const addAndOpenSong = useCallback(
-    (doc: SongDocument): boolean => {
+    (doc: SongDocument, folderId?: string | null): boolean => {
       flushSave();
-      if (!writeSong(doc)) return false;
+      if (!writeSong(doc, folderId !== undefined ? { folderId } : undefined)) return false;
       openSongDocument(doc, true);
       return true;
     },
     [flushSave, openSongDocument, writeSong],
   );
 
+  const handleToggleSidebar = useCallback(() => {
+    setSidebarExpanded((prev) => {
+      const next = !prev;
+      setSidebarOpen(next);
+      return next;
+    });
+  }, []);
+
+  const collapseOnMobile = useCallback(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 640) {
+      setSidebarExpanded(false);
+      setSidebarOpen(false);
+    }
+  }, []);
+
   const handleOpenLibrarySong = useCallback(
     (id: string) => {
       if (id === songRef.current.id) {
-        setLibraryOpen(false);
+        collapseOnMobile();
         return;
       }
       flushSave();
@@ -299,27 +330,59 @@ function TrackerWorkspacePage() {
         return;
       }
       openSongDocument(doc, true);
-      setLibraryOpen(false);
+      collapseOnMobile();
     },
-    [flushSave, openSongDocument, showToast],
+    [collapseOnMobile, flushSave, openSongDocument, showToast],
   );
 
-  const handleNewSong = useCallback(() => {
-    if (addAndOpenSong(forkSong(createBlankSong()))) {
-      setLibraryOpen(false);
-    }
-  }, [addAndOpenSong]);
+  const handleNewSong = useCallback(
+    (folderId?: string | null) => {
+      if (addAndOpenSong(forkSong(createBlankSong()), folderId ?? null)) {
+        collapseOnMobile();
+      }
+    },
+    [addAndOpenSong, collapseOnMobile],
+  );
 
   const handleLoadDemo = useCallback(
     (key: string) => {
       const demo = DEMO_SONGS.find((d) => d.key === key);
       if (!demo) return;
-      if (addAndOpenSong(forkSong(demo.create()))) {
-        setLibraryOpen(false);
+      if (addAndOpenSong(forkSong(demo.create()), null)) {
+        collapseOnMobile();
         showToast("ok", `${demo.title} added to your songs. Press Space to play.`);
       }
     },
-    [addAndOpenSong, showToast],
+    [addAndOpenSong, collapseOnMobile, showToast],
+  );
+
+  const handleRenameSong = useCallback(
+    (id: string, title: string) => {
+      const trimmed = title.trim().slice(0, 100);
+      if (!trimmed) return;
+      if (id === songRef.current.id) {
+        const nextDoc = { ...songRef.current, title: trimmed };
+        songRef.current = nextDoc;
+        setSong(nextDoc);
+        writeSong(nextDoc);
+        return;
+      }
+      if (renameSong(id, trimmed)) {
+        setLibrary(listSongs());
+      }
+    },
+    [writeSong],
+  );
+
+  const handleMoveSong = useCallback(
+    (id: string, folderId: string | null) => {
+      const moved = moveSong(id, folderId);
+      if (!moved) return;
+      setLibrary(listSongs());
+      const destName = folderId ? listFolders().find((f) => f.id === folderId)?.name : null;
+      showToast("info", `Moved “${moved.title}” to ${destName ? `“${destName}”` : "root"}.`);
+    },
+    [showToast],
   );
 
   const handleDuplicateSong = useCallback(
@@ -327,9 +390,10 @@ function TrackerWorkspacePage() {
       flushSave();
       const source = id === songRef.current.id ? songRef.current : loadSong(id);
       if (!source) return;
+      const originalEntry = listSongs().find((e) => e.id === id);
       const copy = forkSong(source, copyTitle(source.title));
       try {
-        saveSong(copy);
+        saveSong(copy, { folderId: originalEntry?.folderId ?? null });
         setLibrary(listSongs());
         showToast("ok", `Saved a copy as “${copy.title}”.`);
       } catch {
@@ -357,7 +421,7 @@ function TrackerWorkspacePage() {
         if (next) {
           openSongDocument(next, true);
         } else {
-          addAndOpenSong(forkSong(createBlankSong()));
+          addAndOpenSong(forkSong(createBlankSong()), null);
         }
       }
       showToast("info", `Deleted “${entry?.title ?? "song"}”.`);
@@ -371,7 +435,7 @@ function TrackerWorkspacePage() {
   }, []);
 
   const handleImportFile = useCallback(
-    async (file: File) => {
+    async (file: File, folderId?: string | null) => {
       if (file.size > MAX_IMPORT_BYTES) {
         showToast("error", "That file is too large to be a Strack song.");
         return;
@@ -381,12 +445,71 @@ function TrackerWorkspacePage() {
         showToast("error", `${file.name}: ${result.error}`);
         return;
       }
-      if (addAndOpenSong(forkSong(result.song))) {
-        setLibraryOpen(false);
+      if (addAndOpenSong(forkSong(result.song), folderId ?? null)) {
+        collapseOnMobile();
         showToast("ok", `Imported “${result.song.title}”.`);
       }
     },
-    [addAndOpenSong, showToast],
+    [addAndOpenSong, collapseOnMobile, showToast],
+  );
+
+  // --- Folder CRUD ---------------------------------------------------------------------------
+  const handleCreateFolder = useCallback(
+    (name: string, parentId: string | null): LibraryFolder | null => {
+      const res = createFolder(name, parentId);
+      if (!res.ok) {
+        showToast("error", res.error);
+        return null;
+      }
+      setFolders(listFolders());
+      return res.folder;
+    },
+    [showToast],
+  );
+
+  const handleRenameFolder = useCallback(
+    (id: string, name: string): boolean => {
+      const res = renameFolder(id, name);
+      if (!res.ok) {
+        showToast("error", res.error);
+        return false;
+      }
+      setFolders(listFolders());
+      return true;
+    },
+    [showToast],
+  );
+
+  const handleMoveFolder = useCallback(
+    (id: string, targetParentId: string | null): boolean => {
+      const res = moveFolder(id, targetParentId);
+      if (!res.ok) {
+        showToast("error", res.error);
+        return false;
+      }
+      setFolders(listFolders());
+      return true;
+    },
+    [showToast],
+  );
+
+  const handleDeleteFolder = useCallback(
+    (id: string) => {
+      const result = deleteFolder(id);
+      if (!result) return;
+      setFolders(listFolders());
+      setLibrary(listSongs());
+      const movedTotal = result.movedSongs + result.movedFolders;
+      if (movedTotal > 0) {
+        const dest = result.targetParentId
+          ? (listFolders().find((f) => f.id === result.targetParentId)?.name ?? "parent folder")
+          : "root";
+        showToast("info", `Deleted folder “${result.folderName}”. Moved contents to ${dest}.`);
+      } else {
+        showToast("info", `Deleted folder “${result.folderName}”.`);
+      }
+    },
+    [showToast],
   );
 
   // --- URL-hash share links (#song=...) --------------------------------------------------------
@@ -698,6 +821,13 @@ function TrackerWorkspacePage() {
         return;
       }
 
+      // Cmd/Ctrl + B -> Toggle song library sidebar
+      if (isMod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        handleToggleSidebar();
+        return;
+      }
+
       // Space outside inputs/editors -> Play / Stop
       if (e.code === "Space" && !e.altKey && !isMod && !isEditableElement(e.target)) {
         e.preventDefault();
@@ -751,9 +881,14 @@ function TrackerWorkspacePage() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [handleLaunchScene, handleToggleMute, handleTogglePlay, handleToggleSolo]);
+  }, [
+    handleLaunchScene,
+    handleToggleMute,
+    handleTogglePlay,
+    handleToggleSidebar,
+    handleToggleSolo,
+  ]);
 
-  const closeLibrary = useCallback(() => setLibraryOpen(false), []);
   const closeShare = useCallback(() => setShareOpen(false), []);
   const closeChangelog = useCallback(() => setChangelogOpen(false), []);
 
@@ -796,7 +931,6 @@ function TrackerWorkspacePage() {
         mixerOpen={mixerOpen}
         onToggleMixer={() => setMixerOpen((v) => !v)}
         saveState={saveState}
-        onOpenLibrary={() => setLibraryOpen(true)}
         onOpenShare={() => {
           flushSave();
           setShareOpen(true);
@@ -809,110 +943,135 @@ function TrackerWorkspacePage() {
         changelogUnseen={changelogUnseen}
       />
 
-      <GlobalDrawer
-        open={globalOpen}
-        code={song.globalCode}
-        dirty={globalDirty}
-        error={engineState.globalError}
-        onChange={handleGlobalCodeChange}
-        onEvaluate={() => void handleEvaluateGlobal()}
-        tab={drawerTab}
-        onTabChange={setDrawerTab}
-        mixerCode={effectiveMixerCode(song)}
-        mixerDerived={!song.mixerCode.trim()}
-        mixerDirty={mixerDirty}
-        mixerError={engineState.mixerError}
-        automatedCount={Object.values(engineState.automation).reduce(
-          (sum, flags) => sum + Object.keys(flags).length,
-          0,
-        )}
-        onMixerChange={handleMixerCodeChange}
-        onEvaluateMixer={() => void applyMixerCode()}
-        onRebuildMixer={handleRebuildMixer}
-        onTogglePlay={handleTogglePlay}
-      />
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        <LibrarySidebar
+          expanded={sidebarExpanded}
+          onToggleExpanded={handleToggleSidebar}
+          entries={library}
+          folders={folders}
+          currentId={song.id}
+          onOpenSong={handleOpenLibrarySong}
+          onNewSong={handleNewSong}
+          onRenameSong={handleRenameSong}
+          onMoveSong={handleMoveSong}
+          onDuplicateSong={handleDuplicateSong}
+          onDeleteSong={handleDeleteSong}
+          onExportSong={handleExportSong}
+          onImportFile={(file, folderId) => void handleImportFile(file, folderId)}
+          onLoadDemo={handleLoadDemo}
+          onCreateFolder={handleCreateFolder}
+          onRenameFolder={handleRenameFolder}
+          onMoveFolder={handleMoveFolder}
+          onDeleteFolder={handleDeleteFolder}
+        />
 
-      {masterScopeExpanded && (
-        <section className="bevel-panel border-b-2 border-track-seam bg-panel px-3 py-2 sm:px-4">
-          <div className="mb-1.5 flex items-center justify-between font-mono text-[10px]">
-            <div className="flex items-center gap-2">
-              <span className="font-bold tracking-widest text-led-green uppercase">
-                MASTER ANALYZER
-              </span>
-              <div className="flex items-center rounded-xs border border-hairline bg-chassis p-0.5 text-[9px]">
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          <GlobalDrawer
+            open={globalOpen}
+            code={song.globalCode}
+            dirty={globalDirty}
+            error={engineState.globalError}
+            onChange={handleGlobalCodeChange}
+            onEvaluate={() => void handleEvaluateGlobal()}
+            tab={drawerTab}
+            onTabChange={setDrawerTab}
+            mixerCode={effectiveMixerCode(song)}
+            mixerDerived={!song.mixerCode.trim()}
+            mixerDirty={mixerDirty}
+            mixerError={engineState.mixerError}
+            automatedCount={Object.values(engineState.automation).reduce(
+              (sum, flags) => sum + Object.keys(flags).length,
+              0,
+            )}
+            onMixerChange={handleMixerCodeChange}
+            onEvaluateMixer={() => void applyMixerCode()}
+            onRebuildMixer={handleRebuildMixer}
+            onTogglePlay={handleTogglePlay}
+          />
+
+          {masterScopeExpanded && (
+            <section className="bevel-panel border-b-2 border-track-seam bg-panel px-3 py-2 sm:px-4">
+              <div className="mb-1.5 flex items-center justify-between font-mono text-[10px]">
+                <div className="flex items-center gap-2">
+                  <span className="font-bold tracking-widest text-led-green uppercase">
+                    MASTER ANALYZER
+                  </span>
+                  <div className="flex items-center rounded-xs border border-hairline bg-chassis p-0.5 text-[9px]">
+                    <button
+                      type="button"
+                      onClick={() => setMasterScopeMode("scope")}
+                      className={cn(
+                        "cursor-pointer rounded-xs px-1.5 py-0.5 font-semibold transition-colors",
+                        masterScopeMode === "scope"
+                          ? "bg-led-green/20 text-led-green"
+                          : "text-muted hover:text-bone",
+                      )}
+                    >
+                      SCOPE
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMasterScopeMode("bars")}
+                      className={cn(
+                        "cursor-pointer rounded-xs px-1.5 py-0.5 font-semibold transition-colors",
+                        masterScopeMode === "bars"
+                          ? "bg-led-green/20 text-led-green"
+                          : "text-muted hover:text-bone",
+                      )}
+                    >
+                      BARS
+                    </button>
+                  </div>
+                  <span className="hidden text-muted sm:inline">Click display to switch mode</span>
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => setMasterScopeMode("scope")}
-                  className={cn(
-                    "cursor-pointer rounded-xs px-1.5 py-0.5 font-semibold transition-colors",
-                    masterScopeMode === "scope"
-                      ? "bg-led-green/20 text-led-green"
-                      : "text-muted hover:text-bone",
-                  )}
+                  onClick={() => setMasterScopeExpanded(false)}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-xs border border-hairline bg-panel-raised px-2 py-0.5 text-[10px] text-muted transition-colors hover:border-muted/60 hover:text-bone"
+                  title="Collapse Master Analyzer"
                 >
-                  SCOPE
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMasterScopeMode("bars")}
-                  className={cn(
-                    "cursor-pointer rounded-xs px-1.5 py-0.5 font-semibold transition-colors",
-                    masterScopeMode === "bars"
-                      ? "bg-led-green/20 text-led-green"
-                      : "text-muted hover:text-bone",
-                  )}
-                >
-                  BARS
+                  <Minimize2 className="size-3" />
+                  <span>COLLAPSE</span>
                 </button>
               </div>
-              <span className="hidden text-muted sm:inline">Click display to switch mode</span>
-            </div>
 
-            <button
-              type="button"
-              onClick={() => setMasterScopeExpanded(false)}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-xs border border-hairline bg-panel-raised px-2 py-0.5 text-[10px] text-muted transition-colors hover:border-muted/60 hover:text-bone"
-              title="Collapse Master Analyzer"
-            >
-              <Minimize2 className="size-3" />
-              <span>COLLAPSE</span>
-            </button>
-          </div>
+              <Oscilloscope
+                getAnalyser={getMasterAnalyser}
+                active={engineState.playing}
+                mode={masterScopeMode}
+                color="#38e29d"
+                label={masterScopeMode === "scope" ? "MASTER · SCOPE" : "MASTER · FFT BARS"}
+                onClick={() => setMasterScopeMode((m) => (m === "scope" ? "bars" : "scope"))}
+                title="Click to toggle Oscilloscope / Spectrum Bars"
+                className="h-24 w-full sm:h-28"
+              />
+            </section>
+          )}
 
-          <Oscilloscope
-            getAnalyser={getMasterAnalyser}
-            active={engineState.playing}
-            mode={masterScopeMode}
-            color="#38e29d"
-            label={masterScopeMode === "scope" ? "MASTER · SCOPE" : "MASTER · FFT BARS"}
-            onClick={() => setMasterScopeMode((m) => (m === "scope" ? "bars" : "scope"))}
-            title="Click to toggle Oscilloscope / Spectrum Bars"
-            className="h-24 w-full sm:h-28"
+          <TrackerMatrix
+            // Remount per song so editors, meters and peak readouts start fresh
+            key={song.id}
+            song={song}
+            engineState={engineState}
+            dirtyCells={dirtyCells}
+            onUpdateChannel={handleUpdateChannel}
+            onToggleMute={handleToggleMute}
+            onToggleSolo={handleToggleSolo}
+            onDeleteChannel={handleDeleteChannel}
+            onUpdateScene={handleUpdateScene}
+            onDeleteScene={handleDeleteScene}
+            onLaunchScene={(sceneId) => void handleLaunchScene(sceneId)}
+            onSelectCell={(channelId, sceneId) => void handleSelectCell(channelId, sceneId)}
+            onCellCodeChange={handleCellCodeChange}
+            onEvaluateCell={(channelId, sceneId) => void handleEvaluateCell(channelId, sceneId)}
+            onExpandCell={(channelId, sceneId) => setExpandedCell({ channelId, sceneId })}
+            onTogglePlay={handleTogglePlay}
+            mixerOpen={mixerOpen}
+            onMasterGainChange={handleMasterGainChange}
           />
-        </section>
-      )}
-
-      <TrackerMatrix
-        // Remount per song so editors, meters and peak readouts start fresh
-        key={song.id}
-        song={song}
-        engineState={engineState}
-        dirtyCells={dirtyCells}
-        onUpdateChannel={handleUpdateChannel}
-        onToggleMute={handleToggleMute}
-        onToggleSolo={handleToggleSolo}
-        onDeleteChannel={handleDeleteChannel}
-        onUpdateScene={handleUpdateScene}
-        onDeleteScene={handleDeleteScene}
-        onLaunchScene={(sceneId) => void handleLaunchScene(sceneId)}
-        onSelectCell={(channelId, sceneId) => void handleSelectCell(channelId, sceneId)}
-        onCellCodeChange={handleCellCodeChange}
-        onEvaluateCell={(channelId, sceneId) => void handleEvaluateCell(channelId, sceneId)}
-        onExpandCell={(channelId, sceneId) => setExpandedCell({ channelId, sceneId })}
-        onTogglePlay={handleTogglePlay}
-        mixerOpen={mixerOpen}
-        onMasterGainChange={handleMasterGainChange}
-      />
+        </div>
+      </div>
 
       {/* Footer: Strudel AGPL Attribution + Shortcut Strip */}
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline bg-panel px-3 py-1.5 font-mono text-[10px] text-muted sm:px-4">
@@ -948,6 +1107,9 @@ function TrackerWorkspacePage() {
             <kbd className="text-bone">⌘.</kbd> Play/Stop
           </span>
           <span>
+            <kbd className="text-bone">⌘B</kbd> Library
+          </span>
+          <span>
             <kbd className="text-bone">⌥1-8</kbd> Mute
           </span>
           <span>
@@ -958,20 +1120,6 @@ function TrackerWorkspacePage() {
           </span>
         </div>
       </footer>
-
-      <LibraryDrawer
-        open={libraryOpen}
-        onClose={closeLibrary}
-        entries={library}
-        currentId={song.id}
-        onOpenSong={handleOpenLibrarySong}
-        onNewSong={handleNewSong}
-        onDuplicateSong={handleDuplicateSong}
-        onDeleteSong={handleDeleteSong}
-        onExportSong={handleExportSong}
-        onImportFile={(file) => void handleImportFile(file)}
-        onLoadDemo={handleLoadDemo}
-      />
 
       {shareOpen && <ShareModal song={song} onClose={closeShare} />}
       {changelogOpen && <ChangelogModal onClose={closeChangelog} />}
