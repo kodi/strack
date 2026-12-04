@@ -6,6 +6,12 @@ All notable changes to Strack are listed here, newest first. The app's **WHAT'S 
 Versions follow [Semantic Versioning](https://semver.org): while Strack is pre-1.0, each
 meaningful deploy bumps the minor version and fixes bump the patch version.
 
+## [0.7.1] - 2026-12-04
+
+### Added
+
+- `[S]` favicon and home-screen icon.
+
 ## [0.7.0] - 2026-12-04
 
 ### Added
