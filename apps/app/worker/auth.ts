@@ -1,7 +1,8 @@
-import { authSchema, createDb } from "@strack/db";
+import { account, authSchema, createDb, songs } from "@strack/db";
 import type { AuthProviderId } from "@strack/schema";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { eq } from "drizzle-orm";
 import type { Env } from "./env";
 
 /** Sign-in providers whose credentials are present in this Worker's env. */
@@ -20,11 +21,27 @@ export function isAuthConfigured(env: Env): boolean {
 }
 
 function buildAuth(env: Env & { DB: D1Database; BETTER_AUTH_SECRET: string }) {
+  const db = createDb(env.DB);
   return betterAuth({
     appName: "Strack",
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
-    database: drizzleAdapter(createDb(env.DB), {
+    user: {
+      // Self-service erasure (Privacy Policy §8–9). Better Auth only allows it on a session
+      // younger than `freshAge` (24 h); older sessions get SESSION_EXPIRED and must sign in again.
+      deleteUser: {
+        enabled: true,
+        // Cloud songs (and so their share links) and provider accounts go first, explicitly:
+        // the FK cascades would do it too, but erasure shouldn't hinge on D1's FK enforcement
+        beforeDelete: async (doomed) => {
+          await db.batch([
+            db.delete(songs).where(eq(songs.ownerId, doomed.id)),
+            db.delete(account).where(eq(account.userId, doomed.id)),
+          ]);
+        },
+      },
+    },
+    database: drizzleAdapter(db, {
       provider: "sqlite",
       schema: authSchema,
       // D1 has no interactive transactions

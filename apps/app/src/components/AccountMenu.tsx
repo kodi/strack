@@ -1,5 +1,6 @@
 import type { AuthProviderId } from "@strack/schema";
-import { LogOut, UserRound } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { LogOut, Trash2, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { authClient, PROVIDER_LABELS, signInWith, useAppConfig } from "@/lib/auth";
 import { cn } from "@/lib/cn";
@@ -49,8 +50,12 @@ export function AccountMenu() {
 function AccountMenuInner({ providers }: { providers: AuthProviderId[] }) {
   const { data: session, isPending } = authClient.useSession();
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState<AuthProviderId | "signout" | null>(null);
+  const [busy, setBusy] = useState<AuthProviderId | "signout" | "delete" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  /** Better Auth only deletes from a session under 24 h old: offer a fresh sign-in instead. */
+  const [needsFreshSignIn, setNeedsFreshSignIn] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -60,6 +65,13 @@ function AccountMenuInner({ providers }: { providers: AuthProviderId[] }) {
       setOpen(true);
     }
   }, []);
+
+  useEffect(() => {
+    if (open) return;
+    setConfirmDelete(false);
+    setNotice(null);
+    setNeedsFreshSignIn(false);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -93,6 +105,25 @@ function AccountMenuInner({ providers }: { providers: AuthProviderId[] }) {
     await authClient.signOut();
     setBusy(null);
     setOpen(false);
+  };
+
+  const handleDeleteAccount = async () => {
+    setBusy("delete");
+    setError(null);
+    const { error: deleteError } = await authClient.deleteUser();
+    setBusy(null);
+    if (!deleteError) {
+      setConfirmDelete(false);
+      setNotice(
+        "Account deleted, with its cloud songs and share links. Songs in this browser are still here.",
+      );
+      return;
+    }
+    if (deleteError.code === "SESSION_EXPIRED") {
+      setNeedsFreshSignIn(true);
+      return;
+    }
+    setError(deleteError.message ?? "Couldn't delete the account. Try again later.");
   };
 
   const user = session?.user;
@@ -145,32 +176,101 @@ function AccountMenuInner({ providers }: { providers: AuthProviderId[] }) {
                 <LogOut className="size-3.5" />
                 {busy === "signout" ? "SIGNING OUT…" : "SIGN OUT"}
               </button>
+              {!confirmDelete ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setConfirmDelete(true);
+                  }}
+                  disabled={busy !== null}
+                  className="mt-2 inline-flex cursor-pointer items-center gap-1 text-[10px] text-muted transition-colors hover:text-led-red disabled:cursor-wait disabled:opacity-50"
+                >
+                  <Trash2 className="size-3" />
+                  Delete account…
+                </button>
+              ) : needsFreshSignIn ? (
+                <div className="mt-2 rounded border border-led-amber/40 bg-led-amber/5 p-2">
+                  <p className="mb-2 text-[10px] leading-relaxed text-bone/90">
+                    For your safety, sign in again to confirm it's you, then choose Delete account
+                    once more.
+                  </p>
+                  <div className="space-y-1.5">
+                    {providers.map((provider) => (
+                      <ProviderButton
+                        key={provider}
+                        provider={provider}
+                        busy={busy}
+                        onClick={() => void handleSignIn(provider)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-2 rounded border border-led-red/40 bg-led-red/5 p-2">
+                  <p className="mb-2 text-[10px] leading-relaxed text-bone/90">
+                    This permanently deletes your account, every song you saved to the cloud and all
+                    their share links. Songs in this browser stay. It can't be undone.
+                  </p>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(false)}
+                      disabled={busy !== null}
+                      className="flex-1 cursor-pointer rounded border border-hairline bg-chassis px-2 py-1.5 text-muted transition-colors hover:text-bone disabled:cursor-wait disabled:opacity-50"
+                    >
+                      CANCEL
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteAccount()}
+                      disabled={busy !== null}
+                      className="flex-1 cursor-pointer rounded border border-led-red/50 bg-led-red/10 px-2 py-1.5 font-semibold text-led-red transition-colors hover:bg-led-red/20 disabled:cursor-wait disabled:opacity-50"
+                    >
+                      {busy === "delete" ? "DELETING…" : "DELETE"}
+                    </button>
+                  </div>
+                </div>
+              )}
             </>
           ) : (
             <>
               <div className="mb-2 border-b border-hairline pb-2 text-[10px] leading-relaxed text-muted">
-                Optional. Strack works fully without an account; signing in will add cloud saves and
+                Optional. Strack works fully without an account; signing in adds cloud saves and
                 share links. Your local songs stay in this browser.
               </div>
+              {notice && (
+                <div role="status" className="mb-2 text-[10px] leading-relaxed text-led-green">
+                  {notice}
+                </div>
+              )}
               <div className="space-y-1.5">
-                {providers.map((provider) => {
-                  const Icon = PROVIDER_ICONS[provider];
-                  return (
-                    <button
-                      key={provider}
-                      type="button"
-                      onClick={() => void handleSignIn(provider)}
-                      disabled={busy !== null}
-                      className="inline-flex w-full cursor-pointer items-center gap-2 rounded border border-hairline bg-chassis px-2 py-1.5 text-bone transition-colors hover:border-led-cyan/50 hover:text-led-cyan disabled:cursor-wait disabled:opacity-50"
-                    >
-                      <Icon className="size-3.5" />
-                      {busy === provider
-                        ? "REDIRECTING…"
-                        : `CONTINUE WITH ${PROVIDER_LABELS[provider].toUpperCase()}`}
-                    </button>
-                  );
-                })}
+                {providers.map((provider) => (
+                  <ProviderButton
+                    key={provider}
+                    provider={provider}
+                    busy={busy}
+                    onClick={() => void handleSignIn(provider)}
+                  />
+                ))}
               </div>
+              <p className="mt-2 text-[10px] leading-relaxed text-muted">
+                By signing in you agree to the{" "}
+                <Link
+                  to="/terms"
+                  className="text-bone underline decoration-hairline underline-offset-2 hover:text-led-cyan"
+                >
+                  Terms
+                </Link>{" "}
+                and{" "}
+                <Link
+                  to="/privacy-policy"
+                  className="text-bone underline decoration-hairline underline-offset-2 hover:text-led-cyan"
+                >
+                  Privacy Policy
+                </Link>
+                .
+              </p>
             </>
           )}
           {error && (
@@ -181,5 +281,30 @@ function AccountMenuInner({ providers }: { providers: AuthProviderId[] }) {
         </div>
       )}
     </div>
+  );
+}
+
+function ProviderButton({
+  provider,
+  busy,
+  onClick,
+}: {
+  provider: AuthProviderId;
+  busy: AuthProviderId | "signout" | "delete" | null;
+  onClick: () => void;
+}) {
+  const Icon = PROVIDER_ICONS[provider];
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={busy !== null}
+      className="inline-flex w-full cursor-pointer items-center gap-2 rounded border border-hairline bg-chassis px-2 py-1.5 text-bone transition-colors hover:border-led-cyan/50 hover:text-led-cyan disabled:cursor-wait disabled:opacity-50"
+    >
+      <Icon className="size-3.5" />
+      {busy === provider
+        ? "REDIRECTING…"
+        : `CONTINUE WITH ${PROVIDER_LABELS[provider].toUpperCase()}`}
+    </button>
   );
 }

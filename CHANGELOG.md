@@ -6,6 +6,17 @@ All notable changes to Strack are listed here, newest first. The app's **WHAT'S 
 Versions follow [Semantic Versioning](https://semver.org): while Strack is pre-1.0, each
 meaningful deploy bumps the minor version and fixes bump the patch version.
 
+## [0.11.0] - 2026-12-05
+
+### Added
+
+- **Privacy, Terms, Copyright and Credits pages** at `strack.fm/privacy-policy`, `/terms`, `/copyright` and `/credits`, linked from the footer. Short summaries up top, plain language throughout: no ads, no tracking cookies, and your songs stay yours.
+- **Delete account**: in the account menu, removes your account along with every cloud song and share link. Songs in this browser stay put. If you signed in more than a day ago, you'll be asked to sign in again first.
+
+### Changed
+
+- The sign-in menu now links to the Terms and Privacy Policy.
+
 ## [0.10.0] - 2026-12-04
 
 ### Added

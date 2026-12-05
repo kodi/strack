@@ -10,11 +10,35 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CopyrightRouteImport } from './routes/copyright'
+import { Route as CreditsRouteImport } from './routes/credits'
+import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as PShareIdRouteImport } from './routes/p.$shareId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CopyrightRoute = CopyrightRouteImport.update({
+  id: '/copyright',
+  path: '/copyright',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CreditsRoute = CreditsRouteImport.update({
+  id: '/credits',
+  path: '/credits',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
+  id: '/privacy-policy',
+  path: '/privacy-policy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PShareIdRoute = PShareIdRouteImport.update({
@@ -25,27 +49,62 @@ const PShareIdRoute = PShareIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/copyright': typeof CopyrightRoute
+  '/credits': typeof CreditsRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
+  '/terms': typeof TermsRoute
   '/p/$shareId': typeof PShareIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/copyright': typeof CopyrightRoute
+  '/credits': typeof CreditsRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
+  '/terms': typeof TermsRoute
   '/p/$shareId': typeof PShareIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/copyright': typeof CopyrightRoute
+  '/credits': typeof CreditsRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
+  '/terms': typeof TermsRoute
   '/p/$shareId': typeof PShareIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/p/$shareId'
+  fullPaths:
+    | '/'
+    | '/copyright'
+    | '/credits'
+    | '/privacy-policy'
+    | '/terms'
+    | '/p/$shareId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/p/$shareId'
-  id: '__root__' | '/' | '/p/$shareId'
+  to:
+    | '/'
+    | '/copyright'
+    | '/credits'
+    | '/privacy-policy'
+    | '/terms'
+    | '/p/$shareId'
+  id:
+    | '__root__'
+    | '/'
+    | '/copyright'
+    | '/credits'
+    | '/privacy-policy'
+    | '/terms'
+    | '/p/$shareId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CopyrightRoute: typeof CopyrightRoute
+  CreditsRoute: typeof CreditsRoute
+  PrivacyPolicyRoute: typeof PrivacyPolicyRoute
+  TermsRoute: typeof TermsRoute
   PShareIdRoute: typeof PShareIdRoute
 }
 
@@ -56,6 +115,34 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/copyright': {
+      id: '/copyright'
+      path: '/copyright'
+      fullPath: '/copyright'
+      preLoaderRoute: typeof CopyrightRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/credits': {
+      id: '/credits'
+      path: '/credits'
+      fullPath: '/credits'
+      preLoaderRoute: typeof CreditsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy-policy': {
+      id: '/privacy-policy'
+      path: '/privacy-policy'
+      fullPath: '/privacy-policy'
+      preLoaderRoute: typeof PrivacyPolicyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/p/$shareId': {
@@ -70,6 +157,10 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CopyrightRoute: CopyrightRoute,
+  CreditsRoute: CreditsRoute,
+  PrivacyPolicyRoute: PrivacyPolicyRoute,
+  TermsRoute: TermsRoute,
   PShareIdRoute: PShareIdRoute,
 }
 export const routeTree = rootRouteImport

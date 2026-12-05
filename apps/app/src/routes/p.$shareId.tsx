@@ -4,6 +4,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Copy, Loader2, Pencil, Play, Square, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { strackEngine, type EngineSnapshot } from "@/engine/strackEngine";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 import { authClient } from "@/lib/auth";
 import { getSharedSong } from "@/lib/cloudApi";
 import { cn } from "@/lib/cn";
@@ -279,6 +280,9 @@ function SharedSongPage() {
           github.com/kodi/strack
         </a>
       </p>
+      <div className="mt-1.5 text-[10px] text-muted">
+        <LegalLinks />
+      </div>
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CellFocusModal } from "@/components/CellFocusModal";
 import { ChangelogModal } from "@/components/ChangelogModal";
 import { GlobalDrawer, type DrawerTab } from "@/components/GlobalDrawer";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 import { LibrarySidebar } from "@/components/LibrarySidebar";
 import { Oscilloscope, type OscilloscopeMode } from "@/components/Oscilloscope";
 import { ShareModal } from "@/components/ShareModal";
@@ -1168,6 +1169,8 @@ function TrackerWorkspacePage() {
           >
             github.com/kodi/strack
           </a>
+          <span className="text-hairline">|</span>
+          <LegalLinks />
         </div>
 
         <div className="hidden items-center gap-3 text-muted/90 md:flex">
