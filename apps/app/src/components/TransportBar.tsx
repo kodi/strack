@@ -57,6 +57,7 @@ interface TransportBarProps {
   saveState: SaveState;
   onOpenShare: () => void;
   onOpenChangelog: () => void;
+  onOpenSettings: () => void;
   changelogUnseen: boolean;
 }
 
@@ -88,6 +89,7 @@ export function TransportBar({
   saveState,
   onOpenShare,
   onOpenChangelog,
+  onOpenSettings,
   changelogUnseen,
 }: TransportBarProps) {
   const [cyclePos, setCyclePos] = useState(0);
@@ -460,7 +462,7 @@ export function TransportBar({
           )}
         </div>
 
-        <AccountMenu />
+        <AccountMenu onOpenSettings={onOpenSettings} />
       </div>
     </header>
   );

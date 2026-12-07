@@ -39,8 +39,8 @@ function PrivacyPolicyPage() {
           </li>
           <li>No ads, no tracking cookies, no selling or renting your data. Ever.</li>
           <li>
-            You can delete your account, along with every cloud song and share link, from the
-            account menu at any time.
+            You can delete your account, along with every cloud song and share link, from{" "}
+            <strong>Settings</strong> in the account menu at any time.
           </li>
         </ul>
       }
@@ -292,8 +292,8 @@ function PrivacyPolicyPage() {
             <strong>Correct</strong> it if it's wrong;
           </li>
           <li>
-            <strong>Delete</strong> it: use <strong>Delete account</strong> in the account menu, or
-            email us;
+            <strong>Delete</strong> it: open <strong>Settings</strong> from the account menu and use{" "}
+            <strong>Delete account</strong>, or email us;
           </li>
           <li>
             <strong>Take it with you</strong>: export any song as a <Code>.strack.json</Code> file

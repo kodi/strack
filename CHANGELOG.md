@@ -6,6 +6,12 @@ All notable changes to Strack are listed here, newest first. The app's **WHAT'S 
 Versions follow [Semantic Versioning](https://semver.org): while Strack is pre-1.0, each
 meaningful deploy bumps the minor version and fixes bump the patch version.
 
+## [0.12.1] - 2026-12-07
+
+### Changed
+
+- **Safer account menu**: moved **Delete account** out of the header dropdown into a dedicated **Settings** dialog (`Account menu → SETTINGS`) with a separate Danger zone and typed `DELETE` confirmation, so it's no longer right next to **Sign out**.
+
 ## [0.12.0] - 2026-12-07
 
 ### Added

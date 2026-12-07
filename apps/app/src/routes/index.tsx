@@ -14,6 +14,7 @@ import { GlobalDrawer, type DrawerTab } from "@/components/GlobalDrawer";
 import { LegalLinks } from "@/components/legal/LegalLinks";
 import { LibrarySidebar } from "@/components/LibrarySidebar";
 import { Oscilloscope, type OscilloscopeMode } from "@/components/Oscilloscope";
+import { SettingsModal } from "@/components/SettingsModal";
 import { ShareModal } from "@/components/ShareModal";
 import { Toast, type ToastMessage, type ToastTone } from "@/components/Toast";
 import { TrackerMatrix } from "@/components/TrackerMatrix";
@@ -138,6 +139,7 @@ function TrackerWorkspacePage() {
   );
   const [shareOpen, setShareOpen] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [changelogUnseen, setChangelogUnseen] = useState(hasUnseenChangelog);
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -960,6 +962,13 @@ function TrackerWorkspacePage() {
 
   const closeShare = useCallback(() => setShareOpen(false), []);
   const closeChangelog = useCallback(() => setChangelogOpen(false), []);
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
+  const handleAccountDeleted = useCallback(() => {
+    showToast(
+      "ok",
+      "Account deleted, with its cloud songs and share links. Songs in this browser are still here.",
+    );
+  }, [showToast]);
 
   const expandedChannel = expandedCell
     ? song.channels.find((c) => c.id === expandedCell.channelId)
@@ -1009,6 +1018,7 @@ function TrackerWorkspacePage() {
           setChangelogUnseen(false);
           setChangelogOpen(true);
         }}
+        onOpenSettings={() => setSettingsOpen(true)}
         changelogUnseen={changelogUnseen}
       />
 
@@ -1219,6 +1229,9 @@ function TrackerWorkspacePage() {
         />
       )}
       {changelogOpen && <ChangelogModal onClose={closeChangelog} />}
+      {settingsOpen && (
+        <SettingsModal onClose={closeSettings} onAccountDeleted={handleAccountDeleted} />
+      )}
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />
 
