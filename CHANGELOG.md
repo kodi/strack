@@ -6,6 +6,14 @@ All notable changes to Strack are listed here, newest first. The app's **WHAT'S 
 Versions follow [Semantic Versioning](https://semver.org): while Strack is pre-1.0, each
 meaningful deploy bumps the minor version and fixes bump the patch version.
 
+## [0.15.0] - 2026-12-07
+
+### Changed
+
+- **Refined hardware UI**: tightened surfaces, hairline seams, bevels, and color tokens across the transport bar, library sidebar, tracker matrix, mixer strips, and bottom status rail for a cleaner, higher-contrast workspace.
+- **Tactile shortcut keycaps**: keyboard shortcuts in the scene header and footer now render as crisp hardware keycaps (`⌘↵`, `⌘.`, `⌘B`, `⌥1–8`).
+- **Streamlined pattern grid & active row frame**: added a luminous left launch rail for active and queued scenes, slimmed down cell micro-bars and hover controls, and closed all four sides of the active scene row highlight.
+
 ## [0.14.0] - 2026-12-07
 
 ### Added
