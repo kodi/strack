@@ -4,6 +4,7 @@ import {
   Cyclist,
   evalScope,
   isPattern,
+  logger as strudelLogger,
   Pattern,
   silence,
   TimeSpan,
@@ -22,6 +23,7 @@ import {
   registerSynthSounds,
   registerZZFXSounds,
   samples,
+  setLogger,
   webaudioOutput,
 } from "@strudel/webaudio";
 
@@ -81,6 +83,8 @@ type TriggerListener = (channelId: string) => void;
 type SceneCommitListener = (commits: Array<{ channelId: string; sceneId: string | null }>) => void;
 
 const STRACK_CHANNEL_CONTEXT_KEY = "__strackChannelId";
+const SUPERDOUGH_ONENDED_DEPRECATION =
+  "[superdough] Deprecation warning: it seems your code path is setting 'node.onended = callback' instead of using the onceEnded helper";
 
 function stripCommentsAndWhitespace(code: string): string {
   return code
@@ -422,6 +426,17 @@ export class StrackEngine {
     }
 
     this.initPromise = (async () => {
+      // Upstream superdough's published dist minifies `function cleanup()` inside
+      // `onceEnded` into an anonymous function, so `releaseAudioNode`'s dev-only
+      // `node.onended.name !== 'cleanup'` check emits a false-positive warning on
+      // every stopped node. Filter just that message while keeping other logs intact.
+      setLogger((message, type, data) => {
+        if (message === SUPERDOUGH_ONENDED_DEPRECATION) {
+          return;
+        }
+        strudelLogger(message, type, data);
+      });
+
       await evalScope(strudelCore, strudelMini, strudelTonal, strudelWebaudio, strudelSoundfonts);
       // `mixer({...})` in the MIXER code hands its spec to the engine
       (globalThis as Record<string, unknown>).mixer = (spec: unknown) => {

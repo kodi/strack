@@ -38,6 +38,7 @@ declare module "@strudel/core" {
   export function isPattern(value: unknown): value is Pattern;
   export function stack(...patterns: Pattern[]): Pattern;
   export function evalScope(...modules: unknown[]): Promise<unknown[]>;
+  export function logger(message: unknown, type?: string, data?: Record<string, unknown>): void;
 
   export interface CyclistOptions {
     interval?: number;
@@ -105,6 +106,9 @@ declare module "@strudel/webaudio" {
   export function setAudioContext(ac: AudioContext | null): void;
   export function registerSynthSounds(): void;
   export function registerZZFXSounds(): void;
+  export function setLogger(
+    fn: (message: unknown, type?: string, data?: Record<string, unknown>) => void,
+  ): void;
   export function samples(
     sampleMap: string | Record<string, unknown>,
     baseUrl?: string,
