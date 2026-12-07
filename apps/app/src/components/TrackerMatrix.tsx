@@ -68,7 +68,7 @@ export function TrackerMatrix({
       >
         {/* Top-left Corner Cell (Sticky both axes) */}
         <div
-          className="bevel-panel sticky top-0 left-0 z-30 flex flex-col justify-between border-r-2 border-b-2 border-r-[#434c61] border-b-track-seam bg-panel p-2.5 font-mono"
+          className="bevel-panel sticky top-0 left-0 z-30 flex flex-col justify-between border-r-2 border-b-2 border-r-track-seam border-b-track-seam bg-panel p-2.5 font-mono"
           style={{ gridColumn: 1, gridRow: 1 }}
         >
           <div className="flex items-center justify-between text-[10px] font-bold tracking-widest text-bone/80 uppercase">
@@ -128,10 +128,10 @@ export function TrackerMatrix({
               {/* Sticky Left Scene Row Control */}
               <div
                 className={cn(
-                  "bevel-panel sticky left-0 flex flex-col justify-between gap-2 border-r-2 border-b border-r-[#434c61] border-b-hairline bg-panel p-2.5 transition-colors",
+                  "bevel-panel sticky left-0 flex flex-col justify-between gap-2 border-r-2 border-b border-r-track-seam border-b-hairline bg-panel p-2.5 transition-colors",
                   isRowActive ? "z-[15]" : "z-10",
-                  isRowActive && (engineState.playing ? "bg-[#131b1c]" : "bg-[#13181a]"),
-                  isRowQueued && !isRowActive && "bg-[#221d14]",
+                  isRowActive && (engineState.playing ? "bg-row-active-playing" : "bg-row-active"),
+                  isRowQueued && !isRowActive && "bg-row-queued",
                 )}
                 style={{ gridColumn: 1, gridRow }}
               >
@@ -151,11 +151,12 @@ export function TrackerMatrix({
                     className={cn(
                       "mt-0.5 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border transition-all",
                       isRowQueued
-                        ? "animate-pulse border-led-amber bg-led-amber/25 text-led-amber shadow-[0_0_10px_rgba(246,183,60,0.35)]"
+                        ? "animate-pulse border-led-amber bg-led-amber/25 text-led-amber shadow-[0_0_10px_color-mix(in_srgb,var(--color-led-amber)_35%,transparent)]"
                         : isRowActive
                           ? cn(
                               "border-led-green/70 bg-led-green/15 text-led-green",
-                              engineState.playing && "shadow-[0_0_10px_rgba(56,226,157,0.35)]",
+                              engineState.playing &&
+                                "shadow-[0_0_10px_color-mix(in_srgb,var(--color-led-green)_35%,transparent)]",
                             )
                           : "border-hairline bg-panel-raised text-muted hover:border-led-amber/60 hover:text-led-amber",
                     )}
@@ -227,10 +228,10 @@ export function TrackerMatrix({
                       isQueued
                         ? "bg-led-amber/[0.07] ring-1 ring-inset ring-led-amber/75"
                         : isActive
-                          ? "bg-[#12161f]"
+                          ? "bg-cell-active"
                           : chIdx % 2 === 0
-                            ? "bg-[#0c0e13] hover:bg-[#11141c]"
-                            : "bg-[#090b0f] hover:bg-[#0f1219]",
+                            ? "bg-cell-even hover:bg-cell-hover"
+                            : "bg-cell-odd hover:bg-cell-hover",
                       isFocused && "ring-1 ring-inset ring-led-cyan/60",
                       !isAudible && "opacity-60",
                     )}
@@ -398,7 +399,7 @@ export function TrackerMatrix({
 
         {/* Quick Add-Row Button below the last scene row */}
         <div
-          className="bevel-panel sticky left-0 z-10 flex items-center border-r-2 border-b border-r-[#434c61] border-b-hairline bg-panel p-2.5"
+          className="bevel-panel sticky left-0 z-10 flex items-center border-r-2 border-b border-r-track-seam border-b-hairline bg-panel p-2.5"
           style={{ gridColumn: 1, gridRow: addRowGridRow }}
         >
           <button

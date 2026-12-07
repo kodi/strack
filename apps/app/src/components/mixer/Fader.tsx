@@ -144,7 +144,7 @@ export function Fader({
     >
       {/* Recessed fader slot */}
       <div
-        className="absolute left-1/2 w-[5px] -translate-x-1/2 rounded-full border border-black/80 bg-[#050608] shadow-[inset_0_1px_3px_rgba(0,0,0,0.9),0_1px_0_rgba(255,255,255,0.04)]"
+        className="absolute left-1/2 w-[5px] -translate-x-1/2 rounded-full border border-[var(--color-knob-rim)] bg-[var(--color-fader-slot)] shadow-[inset_0_1px_2px_var(--color-bevel-lo),0_1px_0_var(--color-bevel-hi)]"
         style={{ top: FADER_INSET_PX - 2, bottom: FADER_INSET_PX - 2 }}
       />
 
@@ -158,8 +158,7 @@ export function Fader({
       <div
         data-fader-cap
         className={cn(
-          "absolute inset-x-0 flex cursor-grab flex-col justify-center rounded-[3px] border border-black/90 shadow-[0_3px_5px_rgba(0,0,0,0.75)] transition-[filter] group-active/fader:cursor-grabbing",
-          "bg-[linear-gradient(to_bottom,#4a5162_0%,#2e3340_42%,#1c2029_50%,#2a2f3b_58%,#3d4453_100%)]",
+          "fader-cap absolute inset-x-0 flex cursor-grab flex-col justify-center rounded-[3px] border border-[var(--color-knob-rim)] shadow-[0_2px_4px_var(--color-bevel-lo)] transition-[filter] group-active/fader:cursor-grabbing",
           dimmed && "brightness-60",
           automated && "outline outline-1 outline-led-amber/80",
         )}
@@ -168,7 +167,7 @@ export function Fader({
           top: `calc((100% - ${FADER_CAP_PX}px) * ${1 - pos})`,
         }}
       >
-        <div className="mx-[3px] h-px bg-white/10" />
+        <div className="mx-[3px] h-px bg-[var(--color-bevel-hi)]" />
         <div
           className="mx-[3px] my-[3px] h-[2px] rounded-full"
           style={{
@@ -177,7 +176,7 @@ export function Fader({
             opacity: dimmed ? 0.4 : 1,
           }}
         />
-        <div className="mx-[3px] h-px bg-black/40" />
+        <div className="mx-[3px] h-px bg-[var(--color-bevel-lo)]" />
       </div>
     </div>
   );

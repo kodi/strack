@@ -21,20 +21,29 @@ import { cn } from "@/lib/cn";
 const externalChange = Annotation.define<boolean>();
 
 const TOKEN_RULES = [
-  { key: "comment", tag: tags.comment, color: "#5e6778", fontStyle: "italic" as const },
-  { key: "string", tag: [tags.string, tags.special(tags.string)], color: "#38e29d" },
-  { key: "number", tag: tags.number, color: "#f6b73c" },
-  { key: "keyword", tag: [tags.keyword, tags.operatorKeyword], color: "#b48eff" },
+  {
+    key: "comment",
+    tag: tags.comment,
+    color: "var(--syntax-comment)",
+    fontStyle: "italic" as const,
+  },
+  { key: "string", tag: [tags.string, tags.special(tags.string)], color: "var(--syntax-string)" },
+  { key: "number", tag: tags.number, color: "var(--syntax-number)" },
+  { key: "keyword", tag: [tags.keyword, tags.operatorKeyword], color: "var(--syntax-keyword)" },
   {
     key: "fn",
     tag: [tags.function(tags.variableName), tags.function(tags.propertyName)],
-    color: "#38c6f4",
+    color: "var(--syntax-fn)",
   },
-  { key: "prop", tag: tags.propertyName, color: "#7dd3fc" },
-  { key: "var", tag: [tags.variableName, tags.definition(tags.variableName)], color: "#e8eaef" },
-  { key: "bool", tag: [tags.bool, tags.null], color: "#f25f5c" },
-  { key: "punct", tag: [tags.punctuation, tags.bracket, tags.paren], color: "#7b8496" },
-  { key: "op", tag: tags.operator, color: "#c084fc" },
+  { key: "prop", tag: tags.propertyName, color: "var(--syntax-prop)" },
+  {
+    key: "var",
+    tag: [tags.variableName, tags.definition(tags.variableName)],
+    color: "var(--syntax-var)",
+  },
+  { key: "bool", tag: [tags.bool, tags.null], color: "var(--syntax-bool)" },
+  { key: "punct", tag: [tags.punctuation, tags.bracket, tags.paren], color: "var(--syntax-punct)" },
+  { key: "op", tag: tags.operator, color: "var(--syntax-op)" },
 ] as const;
 
 const hardwareHighlight = HighlightStyle.define(
@@ -104,7 +113,7 @@ function createHardwareTheme(compact: boolean) {
     {
       "&": {
         backgroundColor: "transparent",
-        color: "#e8eaef",
+        color: "var(--color-bone)",
         fontSize: compact ? "12px" : "13px",
         fontFamily: "var(--font-mono)",
         height: "100%",
@@ -116,34 +125,34 @@ function createHardwareTheme(compact: boolean) {
       },
       ".cm-content": {
         padding: compact ? "8px 10px" : "12px 14px",
-        caretColor: "#f6b73c",
+        caretColor: "var(--cm-caret)",
         minHeight: compact ? "88px" : "160px",
       },
       ".cm-line": {
         padding: "0",
       },
       ".cm-cursor, .cm-dropCursor": {
-        borderLeftColor: "#f6b73c",
+        borderLeftColor: "var(--cm-caret)",
         borderLeftWidth: "2px",
       },
       "&.cm-focused": {
         outline: "none",
       },
       ".cm-selectionBackground, ::selection": {
-        backgroundColor: "rgba(56, 198, 244, 0.22) !important",
+        backgroundColor: "var(--cm-selection) !important",
       },
       ".cm-gutters": {
-        backgroundColor: "#101217",
-        color: "#4f5666",
-        borderRight: "1px solid #252932",
+        backgroundColor: "var(--cm-gutter-bg)",
+        color: "var(--cm-gutter-fg)",
+        borderRight: "1px solid var(--cm-gutter-border)",
         fontSize: "11px",
       },
       ".cm-activeLineGutter": {
-        backgroundColor: "#1a1d24",
-        color: "#8a92a2",
+        backgroundColor: "var(--cm-active-gutter-bg)",
+        color: "var(--cm-active-gutter-fg)",
       },
       ".cm-placeholder": {
-        color: "#495060",
+        color: "var(--cm-placeholder)",
         fontStyle: "italic",
       },
     },
@@ -178,7 +187,7 @@ const StaticCodePreview = memo(function StaticCodePreview({
       onMouseDown={onActivateClick}
       onFocus={onActivateFocus}
       className={cn(
-        "h-full w-full cursor-text overflow-auto font-mono break-words whitespace-pre-wrap text-[#e8eaef] focus:outline-none",
+        "h-full w-full cursor-text overflow-auto font-mono break-words whitespace-pre-wrap text-bone focus:outline-none",
         compact
           ? "min-h-[88px] px-[10px] py-[8px] text-[12px] leading-[1.45]"
           : "min-h-[160px] px-[14px] py-[12px] text-[13px] leading-[1.55]",
@@ -204,7 +213,7 @@ const StaticCodePreview = memo(function StaticCodePreview({
           </div>
         ))
       ) : (
-        <div className="text-[#495060] italic">{placeholder}</div>
+        <div className="text-[var(--cm-placeholder)] italic">{placeholder}</div>
       )}
     </div>
   );

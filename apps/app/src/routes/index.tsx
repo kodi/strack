@@ -14,7 +14,7 @@ import { GlobalDrawer, type DrawerTab } from "@/components/GlobalDrawer";
 import { LegalLinks } from "@/components/legal/LegalLinks";
 import { LibrarySidebar } from "@/components/LibrarySidebar";
 import { Oscilloscope, type OscilloscopeMode } from "@/components/Oscilloscope";
-import { SettingsModal } from "@/components/SettingsModal";
+import { SettingsModal, type SettingsTab } from "@/components/SettingsModal";
 import { ShareModal } from "@/components/ShareModal";
 import { Toast, type ToastMessage, type ToastTone } from "@/components/Toast";
 import { TrackerMatrix } from "@/components/TrackerMatrix";
@@ -24,6 +24,7 @@ import { CHANNEL_PALETTE } from "@/data/defaultSong";
 import { createBlankSong, DEMO_SONGS } from "@/data/demoSongs";
 import { strackEngine, type EngineSnapshot, type MixerStatics } from "@/engine/strackEngine";
 import { useCloudSync } from "@/hooks/useCloudSync";
+import { useTheme } from "@/hooks/useTheme";
 import { authClient, useAppConfig } from "@/lib/auth";
 import { hasUnseenChangelog, markChangelogSeen } from "@/lib/changelog";
 import { cn } from "@/lib/cn";
@@ -139,7 +140,8 @@ function TrackerWorkspacePage() {
   );
   const [shareOpen, setShareOpen] = useState(false);
   const [changelogOpen, setChangelogOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null);
+  const { activeTheme } = useTheme();
   const [changelogUnseen, setChangelogUnseen] = useState(hasUnseenChangelog);
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -962,7 +964,7 @@ function TrackerWorkspacePage() {
 
   const closeShare = useCallback(() => setShareOpen(false), []);
   const closeChangelog = useCallback(() => setChangelogOpen(false), []);
-  const closeSettings = useCallback(() => setSettingsOpen(false), []);
+  const closeSettings = useCallback(() => setSettingsTab(null), []);
   const handleAccountDeleted = useCallback(() => {
     showToast(
       "ok",
@@ -1018,7 +1020,7 @@ function TrackerWorkspacePage() {
           setChangelogUnseen(false);
           setChangelogOpen(true);
         }}
-        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenSettings={(tab = "theme") => setSettingsTab(tab)}
         changelogUnseen={changelogUnseen}
       />
 
@@ -1122,7 +1124,7 @@ function TrackerWorkspacePage() {
                 getAnalyser={getMasterAnalyser}
                 active={engineState.playing}
                 mode={masterScopeMode}
-                color="#38e29d"
+                color={activeTheme.tokens.ledGreen}
                 label={masterScopeMode === "scope" ? "MASTER · SCOPE" : "MASTER · FFT BARS"}
                 onClick={() => setMasterScopeMode((m) => (m === "scope" ? "bars" : "scope"))}
                 title="Click to toggle Oscilloscope / Spectrum Bars"
@@ -1229,8 +1231,12 @@ function TrackerWorkspacePage() {
         />
       )}
       {changelogOpen && <ChangelogModal onClose={closeChangelog} />}
-      {settingsOpen && (
-        <SettingsModal onClose={closeSettings} onAccountDeleted={handleAccountDeleted} />
+      {settingsTab && (
+        <SettingsModal
+          initialTab={settingsTab}
+          onClose={closeSettings}
+          onAccountDeleted={handleAccountDeleted}
+        />
       )}
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />

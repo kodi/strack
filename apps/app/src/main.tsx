@@ -3,7 +3,10 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
+import { initTheme } from "./lib/theme";
 import { routeTree } from "./routeTree.gen";
+
+initTheme();
 
 const queryClient = new QueryClient();
 

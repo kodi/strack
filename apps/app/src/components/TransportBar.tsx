@@ -6,6 +6,7 @@ import {
   Keyboard,
   Maximize2,
   Minimize2,
+  Palette,
   Play,
   Plus,
   Share2,
@@ -16,7 +17,9 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { AccountMenu } from "@/components/AccountMenu";
 import { Oscilloscope, type OscilloscopeMode } from "@/components/Oscilloscope";
+import type { SettingsTab } from "@/components/SettingsModal";
 import { strackEngine } from "@/engine/strackEngine";
+import { useTheme } from "@/hooks/useTheme";
 import { APP_VERSION } from "@/lib/changelog";
 import { cn } from "@/lib/cn";
 
@@ -57,7 +60,7 @@ interface TransportBarProps {
   saveState: SaveState;
   onOpenShare: () => void;
   onOpenChangelog: () => void;
-  onOpenSettings: () => void;
+  onOpenSettings: (tab?: SettingsTab) => void;
   changelogUnseen: boolean;
 }
 
@@ -94,6 +97,7 @@ export function TransportBar({
 }: TransportBarProps) {
   const [cyclePos, setCyclePos] = useState(0);
   const [showKeys, setShowKeys] = useState(false);
+  const { activeTheme } = useTheme();
   const getMasterAnalyser = useCallback(() => strackEngine.getMasterAnalyser(), []);
 
   useEffect(() => {
@@ -217,7 +221,7 @@ export function TransportBar({
           className={cn(
             "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded border px-3 font-mono text-xs font-semibold tracking-wider transition-all",
             playing
-              ? "border-led-green/60 bg-led-green/15 text-led-green shadow-[0_0_14px_rgba(56,226,157,0.2)] hover:bg-led-green/25"
+              ? "border-led-green/60 bg-led-green/15 text-led-green shadow-[0_0_14px_color-mix(in_srgb,var(--color-led-green)_22%,transparent)] hover:bg-led-green/25"
               : "border-hairline bg-panel-raised text-bone hover:border-led-green/50 hover:text-led-green",
           )}
           title="Play / Stop (Cmd/Ctrl+. or Space outside editor)"
@@ -276,7 +280,7 @@ export function TransportBar({
         </div>
 
         {/* Digital Cycle / Beat Counter */}
-        <div className="relative hidden h-8 items-center gap-2 overflow-hidden rounded-xs border border-[#2a303d] bg-[#06080b] px-2.5 font-mono sm:flex">
+        <div className="relative hidden h-8 items-center gap-2 overflow-hidden rounded-xs border border-hairline bg-well px-2.5 font-mono sm:flex">
           <span className="text-xs font-bold text-led-cyan tabular-nums">
             {cycleDisplay}.{playing ? beatIndex + 1 : 1}
           </span>
@@ -303,7 +307,7 @@ export function TransportBar({
             getAnalyser={getMasterAnalyser}
             active={playing && !masterScopeExpanded}
             mode={masterScopeMode}
-            color="#38e29d"
+            color={activeTheme.tokens.ledGreen}
             label={masterScopeMode === "scope" ? "SCOPE" : "BARS"}
             onClick={onToggleMasterScopeMode}
             title="Click to toggle Master display: Oscilloscope / Spectrum Bars"
@@ -462,7 +466,17 @@ export function TransportBar({
           )}
         </div>
 
-        <AccountMenu onOpenSettings={onOpenSettings} />
+        <button
+          type="button"
+          onClick={() => onOpenSettings("theme")}
+          className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-hairline bg-panel-raised text-muted transition-colors hover:border-led-cyan/50 hover:text-led-cyan"
+          title={`Theme & Settings (${activeTheme.name})`}
+          aria-label="Theme and settings"
+        >
+          <Palette className="size-3.5" />
+        </button>
+
+        <AccountMenu onOpenSettings={() => onOpenSettings("account")} />
       </div>
     </header>
   );

@@ -1008,7 +1008,7 @@ export function LibrarySidebar({
     <>
       {/* Mobile backdrop when sidebar overlays small screens */}
       <div
-        className="fixed inset-0 z-30 bg-black/50 sm:hidden"
+        className="fixed inset-0 z-30 bg-backdrop sm:hidden"
         onClick={onToggleExpanded}
         aria-hidden="true"
       />

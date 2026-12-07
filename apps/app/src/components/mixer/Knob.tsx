@@ -140,7 +140,7 @@ export function Knob({
           <path
             d={arcPath(c, c, r, -SWEEP_DEG, SWEEP_DEG)}
             fill="none"
-            stroke="#232834"
+            stroke="var(--color-knob-track)"
             strokeWidth={2.5}
             strokeLinecap="round"
           />
@@ -161,7 +161,7 @@ export function Knob({
             cy={c}
             r={9}
             fill={`url(#${gradientId})`}
-            stroke="#06070a"
+            stroke="var(--color-knob-rim)"
             strokeWidth={1}
           />
           <circle
@@ -169,7 +169,7 @@ export function Knob({
             cy={c}
             r={8}
             fill="none"
-            stroke="rgba(255,255,255,0.07)"
+            stroke="var(--color-bevel-hi)"
             strokeWidth={0.75}
           />
           {/* Pointer */}
@@ -178,15 +178,15 @@ export function Knob({
             y1={iy}
             x2={px}
             y2={py}
-            stroke="#e8eaef"
+            stroke="var(--color-bone)"
             strokeWidth={1.6}
             strokeLinecap="round"
           />
           <defs>
             <radialGradient id={gradientId} cx="40%" cy="30%" r="75%">
-              <stop offset="0%" stopColor="#4a5162" />
-              <stop offset="60%" stopColor="#262b36" />
-              <stop offset="100%" stopColor="#171a21" />
+              <stop offset="0%" stopColor="var(--color-knob-hi)" />
+              <stop offset="60%" stopColor="var(--color-knob-mid)" />
+              <stop offset="100%" stopColor="var(--color-knob-lo)" />
             </radialGradient>
           </defs>
         </svg>

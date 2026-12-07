@@ -6,6 +6,18 @@ All notable changes to Strack are listed here, newest first. The app's **WHAT'S 
 Versions follow [Semantic Versioning](https://semver.org): while Strack is pre-1.0, each
 meaningful deploy bumps the minor version and fixes bump the patch version.
 
+## [0.13.0] - 2026-12-07
+
+### Added
+
+- **Themes & live hover preview**: open the new palette button in the top bar (works offline and without signing in) to pick from **Strack Dark** (default) plus 33 popular dark and light color schemes — Catppuccin, TokyoNight, Gruvbox, Nord, Dracula, Rose Pine, Kanagawa, Monokai, Atom One, GitHub, and more. Hover any theme card to preview the whole tracker, code cells, meters, and oscilloscopes live.
+- **Follow System light/dark pairing**: switch to **FOLLOW SYSTEM** in **Settings → Theme** to pair a light theme and a dark theme that automatically follow your OS appearance.
+- **Paste or import Ghostty themes**: click **PASTE GHOSTTY** to paste any Ghostty theme config (or load a local theme file) with live validation, live preview, and local browser persistence.
+
+### Changed
+
+- Added theme attribution for [iTerm2-Color-Schemes](https://github.com/mbadolato/iTerm2-Color-Schemes) (MIT) and [sheprd](https://github.com/sheprd-labs/sheprd) (Apache-2.0) on the `/credits` page.
+
 ## [0.12.1] - 2026-12-07
 
 ### Changed

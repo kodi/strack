@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { FaderBay } from "@/components/mixer/FaderBay";
 import { Knob } from "@/components/mixer/Knob";
 import { strackEngine } from "@/engine/strackEngine";
+import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/cn";
 import { MAX_LPQ, type MixerParam } from "@/lib/mixerCode";
 
@@ -160,7 +161,7 @@ export function ChannelMixerStrip({
               className={cn(
                 "flex h-6 cursor-pointer items-center justify-center gap-0.5 rounded-xs border font-mono text-[10px] font-bold transition-all",
                 channel.muted
-                  ? "border-led-red/70 bg-led-red/20 text-led-red shadow-[0_0_10px_rgba(242,95,92,0.2)]"
+                  ? "border-led-red/70 bg-led-red/20 text-led-red shadow-[0_0_10px_color-mix(in_srgb,var(--color-led-red)_22%,transparent)]"
                   : "border-hairline bg-panel-raised text-muted hover:border-muted/50 hover:text-bone",
               )}
               title={shortcutNum ? `Mute channel (Alt+${shortcutNum})` : "Mute channel"}
@@ -174,7 +175,7 @@ export function ChannelMixerStrip({
               className={cn(
                 "flex h-6 cursor-pointer items-center justify-center gap-0.5 rounded-xs border font-mono text-[10px] font-bold transition-all",
                 channel.solo
-                  ? "border-led-amber/80 bg-led-amber/20 text-led-amber shadow-[0_0_10px_rgba(246,183,60,0.22)]"
+                  ? "border-led-amber/80 bg-led-amber/20 text-led-amber shadow-[0_0_10px_color-mix(in_srgb,var(--color-led-amber)_24%,transparent)]"
                   : "border-hairline bg-panel-raised text-muted hover:border-muted/50 hover:text-bone",
               )}
               title={shortcutNum ? `Solo channel (Shift+Alt+${shortcutNum})` : "Solo channel"}
@@ -254,10 +255,11 @@ interface MasterMixerStripProps {
 
 export function MasterMixerStrip({ gain, onGainChange, playing }: MasterMixerStripProps) {
   const getMeter = useCallback(() => strackEngine.getMasterMeter(), []);
+  const { activeTheme } = useTheme();
 
   return (
-    <div className="bevel-panel relative flex h-full flex-col border-t-2 border-r-2 border-t-track-seam border-r-[#434c61] bg-panel-raised px-3 pt-2.5 pb-2">
-      <div className="absolute inset-x-0 top-0 h-[2px] bg-[linear-gradient(to_right,#38e29d,#f6b73c,#f25f5c)] opacity-80" />
+    <div className="bevel-panel relative flex h-full flex-col border-t-2 border-r-2 border-t-track-seam border-r-track-seam bg-panel-raised px-3 pt-2.5 pb-2">
+      <div className="absolute inset-x-0 top-0 h-[2px] bg-[linear-gradient(to_right,var(--color-led-green),var(--color-led-amber),var(--color-led-red))] opacity-80" />
 
       <div className="mb-1.5 flex items-center justify-between font-mono">
         <span className="text-[10px] font-bold tracking-widest text-bone uppercase">MASTER</span>
@@ -269,7 +271,7 @@ export function MasterMixerStrip({ gain, onGainChange, playing }: MasterMixerStr
       <FaderBay
         gain={gain}
         onGainChange={onGainChange}
-        color="#e8eaef"
+        color={activeTheme.tokens.bone}
         ariaLabel="Master volume"
         getMeter={getMeter}
         active={playing}

@@ -47,6 +47,16 @@ const LIBRARIES: { name: string; license: string; href: string }[] = [
   { name: "Zod", license: "MIT", href: "https://zod.dev/" },
   { name: "Acorn", license: "MIT", href: "https://github.com/acornjs/acorn" },
   { name: "Vite", license: "MIT", href: "https://vite.dev/" },
+  {
+    name: "iTerm2-Color-Schemes (Ghostty themes)",
+    license: "MIT",
+    href: "https://github.com/mbadolato/iTerm2-Color-Schemes",
+  },
+  {
+    name: "Sheprd (PK theme & Ghostty theming inspiration)",
+    license: "Apache-2.0",
+    href: "https://github.com/sheprd-labs/sheprd",
+  },
 ];
 
 function CreditsPage() {
@@ -104,6 +114,20 @@ function CreditsPage() {
             ),
           }))}
         />
+      </Section>
+
+      <Section id="themes" title="Themes">
+        <p>
+          Alongside <Code>Strack Dark</Code>, Strack bundles 32 Ghostty color schemes from{" "}
+          <Ext href="https://github.com/mbadolato/iTerm2-Color-Schemes">iTerm2-Color-Schemes</Ext>{" "}
+          (MIT License; individual scheme copyrights belong to their authors) and the{" "}
+          <Code>PK</Code> theme from <Ext href="https://github.com/sheprd-labs/sheprd">sheprd</Ext>{" "}
+          (Apache-2.0). Full attribution is in{" "}
+          <Ext href={`${SOURCE_URL}/blob/main/apps/app/src/assets/themes/THEMES-NOTICE.md`}>
+            <Code>THEMES-NOTICE.md</Code>
+          </Ext>
+          .
+        </p>
       </Section>
 
       <Section id="libraries" title="Libraries">

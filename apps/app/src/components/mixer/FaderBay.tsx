@@ -1,21 +1,17 @@
 import { useEffect, useRef } from "react";
 import { FADER_CAP_PX, FADER_INSET_PX, Fader } from "@/components/mixer/Fader";
 import type { StereoMeterTap } from "@/engine/strackEngine";
+import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/cn";
 import { MIN_DB, SCALE_MARKS, dbToPos, formatDb, gainToDb, posToDb } from "@/lib/mixerTaper";
+import { hexToRgba } from "@/lib/theme";
 
 const SEGMENT_PITCH = 3; // 2px LED brick + 1px gap
 const RELEASE_DB_PER_S = 26;
 const HOLD_MS = 1400;
 const HOLD_FALL_DB_PER_S = 18;
 
-const ZONE_LIT = { safe: "#38e29d", hot: "#f6b73c", over: "#f25f5c" } as const;
-const ZONE_UNLIT = {
-  safe: "rgba(56, 226, 157, 0.085)",
-  hot: "rgba(246, 183, 60, 0.11)",
-  over: "rgba(242, 95, 92, 0.13)",
-} as const;
-type Zone = keyof typeof ZONE_LIT;
+type Zone = "safe" | "hot" | "over";
 
 function zoneForDb(db: number): Zone {
   if (db > 0) return "over";
@@ -95,6 +91,8 @@ export function FaderBay({
   const maxPeakRef = useRef(Number.NEGATIVE_INFINITY);
   const getMeterRef = useRef(getMeter);
   getMeterRef.current = getMeter;
+  const { activeTheme } = useTheme();
+  const { ledGreen, ledAmber, ledRed, bone } = activeTheme.tokens;
 
   const renderPeakReadout = () => {
     const maxPeak = maxPeakRef.current;
@@ -113,6 +111,13 @@ export function FaderBay({
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
+
+    const zoneLit: Record<Zone, string> = { safe: ledGreen, hot: ledAmber, over: ledRed };
+    const zoneUnlit: Record<Zone, string> = {
+      safe: hexToRgba(ledGreen, 0.12),
+      hot: hexToRgba(ledAmber, 0.14),
+      over: hexToRgba(ledRed, 0.16),
+    };
 
     let width = 0;
     let height = 0;
@@ -154,7 +159,7 @@ export function FaderBay({
           const zone = segmentZones[i] ?? "safe";
           const segTop = segmentPos[i] ?? 1;
           ctx.fillStyle =
-            segTop - 1 / segmentPos.length < levelPos ? ZONE_LIT[zone] : ZONE_UNLIT[zone];
+            segTop - 1 / segmentPos.length < levelPos ? zoneLit[zone] : zoneUnlit[zone];
           ctx.fillRect(x, height - (i + 1) * SEGMENT_PITCH + 1, barW, SEGMENT_PITCH - 1);
         }
 
@@ -162,7 +167,7 @@ export function FaderBay({
         if (lit && holdDb > MIN_DB + 1) {
           const holdPos = dbToPos(holdDb);
           const y = Math.max(0, height - holdPos * height);
-          ctx.fillStyle = holdDb > 0 ? ZONE_LIT.over : "#e8eaef";
+          ctx.fillStyle = holdDb > 0 ? zoneLit.over : bone;
           ctx.fillRect(x, Math.min(height - 2, y), barW, 2);
         }
       }
@@ -233,7 +238,7 @@ export function FaderBay({
       ro.disconnect();
     };
     // renderPeakReadout only touches refs
-  }, [active]);
+  }, [active, ledGreen, ledAmber, ledRed, bone]);
 
   const meterWidth = wide ? 24 : 16;
 
@@ -251,7 +256,7 @@ export function FaderBay({
         />
         <div className="relative shrink-0" style={{ width: meterWidth + 4 }}>
           <div
-            className="absolute inset-x-0 overflow-hidden rounded-xs border border-[#2a303d] bg-[#06080b] p-px"
+            className="absolute inset-x-0 overflow-hidden rounded-xs border border-hairline bg-well p-px"
             style={{ top: FADER_INSET_PX - 2, bottom: FADER_INSET_PX - 2 }}
           >
             <canvas ref={canvasRef} className="block h-full w-full" />
@@ -266,8 +271,8 @@ export function FaderBay({
       <div className="grid grid-cols-2 gap-1 font-mono text-[9px] tabular-nums">
         <span
           className={cn(
-            "truncate rounded-xs border bg-[#06080b] px-1 py-0.5 text-center shadow-[inset_0_1px_3px_rgba(0,0,0,0.8)]",
-            automated ? "border-led-amber/50 text-led-amber" : "border-[#2a303d] text-led-cyan",
+            "truncate rounded-xs border bg-well px-1 py-0.5 text-center shadow-[inset_0_1px_2px_var(--color-bevel-lo)]",
+            automated ? "border-led-amber/50 text-led-amber" : "border-hairline text-led-cyan",
           )}
           title={
             automated
@@ -282,7 +287,7 @@ export function FaderBay({
           ref={peakBoxRef}
           type="button"
           onClick={resetPeak}
-          className="group/peak cursor-pointer truncate rounded-xs border border-[#2a303d] bg-[#06080b] px-1 py-0.5 text-center text-muted shadow-[inset_0_1px_3px_rgba(0,0,0,0.8)] transition-colors hover:border-muted/50 data-clip:border-led-red/70 data-clip:bg-led-red/15 data-clip:text-led-red"
+          className="group/peak cursor-pointer truncate rounded-xs border border-hairline bg-well px-1 py-0.5 text-center text-muted shadow-[inset_0_1px_2px_var(--color-bevel-lo)] transition-colors hover:border-muted/50 data-clip:border-led-red/70 data-clip:bg-led-red/15 data-clip:text-led-red"
           title="Max peak since reset (dBFS). Turns red on clip — click to reset."
         >
           <span ref={peakTextRef}>-∞</span>

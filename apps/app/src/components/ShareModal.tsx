@@ -88,7 +88,7 @@ export function ShareModal({ song, cloud, onClose }: ShareModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-backdrop p-4 backdrop-blur-xs"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -135,7 +135,7 @@ export function ShareModal({ song, cloud, onClose }: ShareModalProps) {
                       value={shareUrlFor(cloud.link.id)}
                       onFocus={(e) => e.currentTarget.select()}
                       aria-label="Short link"
-                      className="min-w-0 flex-1 rounded border border-hairline bg-[#06080b] px-2 py-1.5 text-[11px] text-led-cyan focus:border-led-cyan/60 focus:outline-none"
+                      className="min-w-0 flex-1 rounded border border-hairline bg-well px-2 py-1.5 text-[11px] text-led-cyan focus:border-led-cyan/60 focus:outline-none"
                     />
                     <ActionButton
                       onClick={() => cloud.link && void copy("short", shareUrlFor(cloud.link.id))}
@@ -194,7 +194,7 @@ export function ShareModal({ song, cloud, onClose }: ShareModalProps) {
                 value={shareUrl ?? "Building link…"}
                 onFocus={(e) => e.currentTarget.select()}
                 aria-label="Share link"
-                className="min-w-0 flex-1 rounded border border-hairline bg-[#06080b] px-2 py-1.5 text-[11px] text-led-cyan focus:border-led-cyan/60 focus:outline-none"
+                className="min-w-0 flex-1 rounded border border-hairline bg-well px-2 py-1.5 text-[11px] text-led-cyan focus:border-led-cyan/60 focus:outline-none"
               />
               <ActionButton
                 onClick={() => shareUrl && void copy("link", shareUrl)}
@@ -241,7 +241,7 @@ export function ShareModal({ song, cloud, onClose }: ShareModalProps) {
               Plain Strudel code for strudel.cc: one labeled block per channel, every scene kept,
               mixer settings appended.
             </p>
-            <pre className="max-h-64 overflow-auto rounded border border-hairline bg-[#06080b] p-2.5 text-[10.5px] leading-relaxed text-bone/90">
+            <pre className="max-h-64 overflow-auto rounded border border-hairline bg-well p-2.5 text-[10.5px] leading-relaxed text-bone/90">
               {strudelCode}
             </pre>
             <div className="mt-2 flex flex-wrap gap-1.5">

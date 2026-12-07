@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
+import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/cn";
+import { hexToRgba } from "@/lib/theme";
 
 export type OscilloscopeMode = "scope" | "bars";
 
@@ -55,12 +57,17 @@ export function Oscilloscope({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const getAnalyserRef = useRef(getAnalyser);
   getAnalyserRef.current = getAnalyser;
+  const { activeTheme } = useTheme();
+  const { well, muted: mutedHex, ledGreen, ledAmber, ledRed, bone } = activeTheme.tokens;
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+
+    const gridColor = hexToRgba(mutedHex, 0.14);
+    const barIdleColor = hexToRgba(ledGreen, 0.16);
 
     let width = 0;
     let height = 0;
@@ -82,7 +89,7 @@ export function Oscilloscope({
     const drawScopeGrid = (c: CanvasRenderingContext2D, w: number, h: number) => {
       const midY = Math.round(h / 2) + 0.5;
       c.save();
-      c.strokeStyle = "rgba(138, 146, 162, 0.1)";
+      c.strokeStyle = gridColor;
       c.lineWidth = 1;
       c.beginPath();
       c.moveTo(0, midY);
@@ -99,14 +106,14 @@ export function Oscilloscope({
 
     const drawIdle = () => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = "#06080b";
+      ctx.fillStyle = well;
       ctx.fillRect(0, 0, width, height);
 
       if (mode === "bars") {
         const barCount = Math.max(12, Math.min(80, Math.floor(width / 8)));
         const gap = 2;
         const barW = Math.max(2, (width - gap * (barCount + 1)) / barCount);
-        ctx.fillStyle = "rgba(56, 226, 157, 0.14)";
+        ctx.fillStyle = barIdleColor;
         for (let i = 0; i < barCount; i++) {
           const x = gap + i * (barW + gap);
           ctx.fillRect(x, height - 3, barW, 2);
@@ -140,12 +147,12 @@ export function Oscilloscope({
     let peakCaps: Float32Array = new Float32Array(0);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = "#06080b";
+    ctx.fillStyle = well;
     ctx.fillRect(0, 0, width, height);
 
     const renderBars = (analyser: AnalyserNode | null) => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = "#06080b";
+      ctx.fillStyle = well;
       ctx.fillRect(0, 0, width, height);
 
       const barCount = Math.max(12, Math.min(80, Math.floor(width / 8)));
@@ -157,7 +164,7 @@ export function Oscilloscope({
       }
 
       if (!analyser || muted) {
-        ctx.fillStyle = "rgba(56, 226, 157, 0.14)";
+        ctx.fillStyle = barIdleColor;
         for (let i = 0; i < barCount; i++) {
           const x = gap + i * (barW + gap);
           ctx.fillRect(x, height - 3, barW, 2);
@@ -200,17 +207,17 @@ export function Oscilloscope({
         // Draw segmented LED bricks bottom-up (green -> amber -> red)
         for (let yOff = 0; yOff < barH; yOff += segStep) {
           const ratio = yOff / usableHeight;
-          ctx.fillStyle = ratio > 0.8 ? "#f25f5c" : ratio > 0.56 ? "#f6b73c" : color;
+          ctx.fillStyle = ratio > 0.8 ? ledRed : ratio > 0.56 ? ledAmber : color;
           ctx.fillRect(x, height - 2 - yOff - 2, barW, 2);
         }
 
         // Falling peak-hold LED cap
         if (nextPeak > 2) {
           const peakRatio = nextPeak / usableHeight;
-          ctx.fillStyle = peakRatio > 0.8 ? "#f25f5c" : "#e8eaef";
+          ctx.fillStyle = peakRatio > 0.8 ? ledRed : bone;
           ctx.fillRect(x, Math.max(1, height - 2 - Math.round(nextPeak) - 2), barW, 1.5);
         } else {
-          ctx.fillStyle = "rgba(56, 226, 157, 0.16)";
+          ctx.fillStyle = barIdleColor;
           ctx.fillRect(x, height - 3, barW, 2);
         }
       }
@@ -218,7 +225,7 @@ export function Oscilloscope({
 
     const renderScope = (analyser: AnalyserNode | null) => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = "#06080b";
+      ctx.fillStyle = well;
       ctx.fillRect(0, 0, width, height);
       drawScopeGrid(ctx, width, height);
 
@@ -291,7 +298,7 @@ export function Oscilloscope({
       window.cancelAnimationFrame(rafId);
       ro.disconnect();
     };
-  }, [active, muted, mode, color]);
+  }, [active, muted, mode, color, well, mutedHex, ledGreen, ledAmber, ledRed, bone]);
 
   const interactive = Boolean(onClick);
 
@@ -312,7 +319,7 @@ export function Oscilloscope({
       }
       title={title}
       className={cn(
-        "relative overflow-hidden rounded-xs border border-[#2a303d] bg-[#06080b]",
+        "relative overflow-hidden rounded-xs border border-hairline bg-well",
         interactive &&
           "cursor-pointer transition-colors hover:border-led-green/60 focus-visible:border-led-cyan focus-visible:outline-none",
         className,
