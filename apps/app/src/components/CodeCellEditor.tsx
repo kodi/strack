@@ -1,27 +1,103 @@
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
-import { javascript } from "@codemirror/lang-javascript";
+import { javascript, javascriptLanguage } from "@codemirror/lang-javascript";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
-import { Annotation, EditorState, Prec } from "@codemirror/state";
+import { Annotation, Compartment, EditorState, Prec } from "@codemirror/state";
 import { EditorView, keymap, lineNumbers, placeholder as cmPlaceholder } from "@codemirror/view";
-import { tags } from "@lezer/highlight";
-import { useEffect, useRef } from "react";
+import { highlightCode, tagHighlighter, tags } from "@lezer/highlight";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from "react";
 import { cn } from "@/lib/cn";
 
 /** Marks document changes pushed in from the `value` prop, so they don't echo back via onChange. */
 const externalChange = Annotation.define<boolean>();
 
-const hardwareHighlight = HighlightStyle.define([
-  { tag: tags.comment, color: "#5e6778", fontStyle: "italic" },
-  { tag: [tags.string, tags.special(tags.string)], color: "#38e29d" },
-  { tag: tags.number, color: "#f6b73c" },
-  { tag: [tags.keyword, tags.operatorKeyword], color: "#b48eff" },
-  { tag: [tags.function(tags.variableName), tags.function(tags.propertyName)], color: "#38c6f4" },
-  { tag: tags.propertyName, color: "#7dd3fc" },
-  { tag: [tags.variableName, tags.definition(tags.variableName)], color: "#e8eaef" },
-  { tag: [tags.bool, tags.null], color: "#f25f5c" },
-  { tag: [tags.punctuation, tags.bracket, tags.paren], color: "#7b8496" },
-  { tag: tags.operator, color: "#c084fc" },
-]);
+const TOKEN_RULES = [
+  { key: "comment", tag: tags.comment, color: "#5e6778", fontStyle: "italic" as const },
+  { key: "string", tag: [tags.string, tags.special(tags.string)], color: "#38e29d" },
+  { key: "number", tag: tags.number, color: "#f6b73c" },
+  { key: "keyword", tag: [tags.keyword, tags.operatorKeyword], color: "#b48eff" },
+  {
+    key: "fn",
+    tag: [tags.function(tags.variableName), tags.function(tags.propertyName)],
+    color: "#38c6f4",
+  },
+  { key: "prop", tag: tags.propertyName, color: "#7dd3fc" },
+  { key: "var", tag: [tags.variableName, tags.definition(tags.variableName)], color: "#e8eaef" },
+  { key: "bool", tag: [tags.bool, tags.null], color: "#f25f5c" },
+  { key: "punct", tag: [tags.punctuation, tags.bracket, tags.paren], color: "#7b8496" },
+  { key: "op", tag: tags.operator, color: "#c084fc" },
+] as const;
+
+const hardwareHighlight = HighlightStyle.define(
+  TOKEN_RULES.map((rule) =>
+    "fontStyle" in rule
+      ? { tag: rule.tag, color: rule.color, fontStyle: rule.fontStyle }
+      : { tag: rule.tag, color: rule.color },
+  ),
+);
+
+const staticHighlighter = tagHighlighter(
+  TOKEN_RULES.map((rule) => ({ tag: rule.tag, class: rule.key })),
+);
+
+const TOKEN_STYLE_MAP: Record<string, CSSProperties> = Object.fromEntries(
+  TOKEN_RULES.map((rule) => [
+    rule.key,
+    "fontStyle" in rule ? { color: rule.color, fontStyle: rule.fontStyle } : { color: rule.color },
+  ]),
+);
+
+interface HighlightSegment {
+  text: string;
+  style?: CSSProperties;
+}
+
+function tokenizeLines(code: string): HighlightSegment[][] {
+  const tree = javascriptLanguage.parser.parse(code);
+  const lines: HighlightSegment[][] = [[]];
+  let current = lines[0]!;
+
+  highlightCode(
+    code,
+    tree,
+    staticHighlighter,
+    (text, classes) => {
+      const style = classes
+        ? (TOKEN_STYLE_MAP[classes] ?? TOKEN_STYLE_MAP[classes.split(" ")[0] ?? ""])
+        : undefined;
+      current.push(style ? { text, style } : { text });
+    },
+    () => {
+      current = [];
+      lines.push(current);
+    },
+  );
+
+  return lines;
+}
+
+/** Computes the minimal slice diff so external value updates keep cursor & undo history intact. */
+function externalDiff(current: string, next: string) {
+  let start = 0;
+  const maxStart = Math.min(current.length, next.length);
+  while (start < maxStart && current[start] === next[start]) start++;
+  let endCur = current.length;
+  let endNext = next.length;
+  while (endCur > start && endNext > start && current[endCur - 1] === next[endNext - 1]) {
+    endCur--;
+    endNext--;
+  }
+  return { from: start, to: endCur, insert: next.slice(start, endNext) };
+}
 
 function createHardwareTheme(compact: boolean) {
   return EditorView.theme(
@@ -75,6 +151,65 @@ function createHardwareTheme(compact: boolean) {
   );
 }
 
+interface StaticCodePreviewProps {
+  value: string;
+  placeholder: string;
+  compact: boolean;
+  className?: string;
+  onActivateClick: (e: MouseEvent<HTMLDivElement>) => void;
+  onActivateFocus: () => void;
+}
+
+const StaticCodePreview = memo(function StaticCodePreview({
+  value,
+  placeholder,
+  compact,
+  className,
+  onActivateClick,
+  onActivateFocus,
+}: StaticCodePreviewProps) {
+  const lines = useMemo(() => (value.length > 0 ? tokenizeLines(value) : null), [value]);
+
+  return (
+    <div
+      role="textbox"
+      aria-multiline="true"
+      tabIndex={0}
+      onMouseDown={onActivateClick}
+      onFocus={onActivateFocus}
+      className={cn(
+        "h-full w-full cursor-text overflow-auto font-mono break-words whitespace-pre-wrap text-[#e8eaef] focus:outline-none",
+        compact
+          ? "min-h-[88px] px-[10px] py-[8px] text-[12px] leading-[1.45]"
+          : "min-h-[160px] px-[14px] py-[12px] text-[13px] leading-[1.55]",
+        className,
+      )}
+    >
+      {lines ? (
+        lines.map((segments, lineIdx) => (
+          <div key={lineIdx}>
+            {segments.length === 0 ? (
+              <br />
+            ) : (
+              segments.map((seg, segIdx) =>
+                seg.style ? (
+                  <span key={segIdx} style={seg.style}>
+                    {seg.text}
+                  </span>
+                ) : (
+                  seg.text
+                ),
+              )
+            )}
+          </div>
+        ))
+      ) : (
+        <div className="text-[#495060] italic">{placeholder}</div>
+      )}
+    </div>
+  );
+});
+
 interface CodeCellEditorProps {
   value: string;
   onChange: (nextValue: string) => void;
@@ -86,6 +221,11 @@ interface CodeCellEditorProps {
   compact?: boolean;
   className?: string;
   autoFocus?: boolean;
+  /**
+   * Mount a lightweight Lezer-highlighted preview at rest and swap in CodeMirror 6 only while
+   * focused, keeping per-cell undo history in memory with at most one live EditorView in the grid.
+   */
+  lazy?: boolean;
 }
 
 export function CodeCellEditor({
@@ -99,9 +239,24 @@ export function CodeCellEditor({
   compact = true,
   className,
   autoFocus = false,
+  lazy = false,
 }: CodeCellEditorProps) {
+  const [active, setActive] = useState(!lazy || autoFocus);
+  const mounted = !lazy || active;
+
   const hostRef = useRef<HTMLDivElement | null>(null);
   const viewRef = useRef<EditorView | null>(null);
+  const savedStateRef = useRef<EditorState | null>(null);
+  const placeholderCompartmentRef = useRef<Compartment | null>(null);
+  if (!placeholderCompartmentRef.current) {
+    placeholderCompartmentRef.current = new Compartment();
+  }
+  const pendingClickRef = useRef<{ x: number; y: number } | null>(null);
+  const focusOnMountRef = useRef(autoFocus);
+  const valueRef = useRef(value);
+  valueRef.current = value;
+  const placeholderRef = useRef(placeholder);
+  placeholderRef.current = placeholder;
 
   const onChangeRef = useRef(onChange);
   const onEvaluateRef = useRef(onEvaluate);
@@ -113,9 +268,26 @@ export function CodeCellEditor({
   onTogglePlayRef.current = onTogglePlay;
   onFocusChangeRef.current = onFocusChange;
 
-  useEffect(() => {
+  const handleActivateClick = useCallback((e: MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    pendingClickRef.current = { x: e.clientX, y: e.clientY };
+    focusOnMountRef.current = true;
+    setActive(true);
+  }, []);
+
+  const handleActivateFocus = useCallback(() => {
+    pendingClickRef.current = null;
+    focusOnMountRef.current = true;
+    setActive(true);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!mounted) return;
     const host = hostRef.current;
     if (!host) return;
+
+    const placeholderCompartment = placeholderCompartmentRef.current!;
 
     const extensions = [
       history(),
@@ -123,7 +295,7 @@ export function CodeCellEditor({
       syntaxHighlighting(hardwareHighlight),
       createHardwareTheme(compact),
       EditorView.lineWrapping,
-      cmPlaceholder(placeholder),
+      placeholderCompartment.of(cmPlaceholder(placeholderRef.current)),
       Prec.highest(
         keymap.of([
           {
@@ -148,7 +320,12 @@ export function CodeCellEditor({
           onChangeRef.current(update.state.doc.toString());
         }
         if (update.focusChanged) {
-          onFocusChangeRef.current?.(update.view.hasFocus);
+          const focused = update.view.hasFocus;
+          onFocusChangeRef.current?.(focused);
+          if (lazy && !focused) {
+            savedStateRef.current = update.state;
+            setActive(false);
+          }
         }
       }),
     ];
@@ -157,10 +334,24 @@ export function CodeCellEditor({
       extensions.push(lineNumbers());
     }
 
-    const state = EditorState.create({
-      doc: value,
-      extensions,
-    });
+    let state: EditorState;
+    const latestValue = valueRef.current;
+    if (lazy && savedStateRef.current) {
+      const saved = savedStateRef.current;
+      const savedText = saved.doc.toString();
+      state =
+        savedText === latestValue
+          ? saved
+          : saved.update({
+              changes: externalDiff(savedText, latestValue),
+              annotations: externalChange.of(true),
+            }).state;
+    } else {
+      state = EditorState.create({
+        doc: latestValue,
+        extensions,
+      });
+    }
 
     const view = new EditorView({
       state,
@@ -168,39 +359,58 @@ export function CodeCellEditor({
     });
     viewRef.current = view;
 
-    if (autoFocus) {
+    if (focusOnMountRef.current) {
+      focusOnMountRef.current = false;
       view.focus();
+      const clickCoords = pendingClickRef.current;
+      pendingClickRef.current = null;
+      if (clickCoords) {
+        const pos = view.posAtCoords(clickCoords) ?? view.state.doc.length;
+        view.dispatch({ selection: { anchor: pos } });
+      }
     }
 
     return () => {
+      if (lazy) {
+        savedStateRef.current = view.state;
+      }
       view.destroy();
       viewRef.current = null;
     };
-    // Only recreate editor if structural editor props change
-  }, [compact, showLineNumbers, placeholder]);
+  }, [mounted, lazy, compact, showLineNumbers]);
+
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    view.dispatch({
+      effects: placeholderCompartmentRef.current!.reconfigure(cmPlaceholder(placeholder)),
+    });
+  }, [placeholder]);
 
   useEffect(() => {
     const view = viewRef.current;
     if (!view) return;
     const current = view.state.doc.toString();
     if (value !== current) {
-      // Replace only the changed span (e.g. one number rewritten by a fader move)
-      // so the cursor, selection and undo history around it survive.
-      let start = 0;
-      const maxStart = Math.min(current.length, value.length);
-      while (start < maxStart && current[start] === value[start]) start++;
-      let endCur = current.length;
-      let endVal = value.length;
-      while (endCur > start && endVal > start && current[endCur - 1] === value[endVal - 1]) {
-        endCur--;
-        endVal--;
-      }
       view.dispatch({
-        changes: { from: start, to: endCur, insert: value.slice(start, endVal) },
+        changes: externalDiff(current, value),
         annotations: externalChange.of(true),
       });
     }
   }, [value]);
+
+  if (!mounted) {
+    return (
+      <StaticCodePreview
+        value={value}
+        placeholder={placeholder}
+        compact={compact}
+        className={className}
+        onActivateClick={handleActivateClick}
+        onActivateFocus={handleActivateFocus}
+      />
+    );
+  }
 
   return <div ref={hostRef} className={cn("h-full w-full", className)} />;
 }

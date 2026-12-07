@@ -358,9 +358,12 @@ export function TrackerMatrix({
                         onChange={(nextCode) => onCellCodeChange(channel.id, scene.id, nextCode)}
                         onEvaluate={() => onEvaluateCell(channel.id, scene.id)}
                         onTogglePlay={onTogglePlay}
-                        onFocusChange={(focused) => setFocusedCellKey(focused ? key : null)}
+                        onFocusChange={(focused) =>
+                          setFocusedCellKey((prev) => (focused ? key : prev === key ? null : prev))
+                        }
                         placeholder={isActive ? '// s("bd sd")' : "// empty slot"}
                         compact
+                        lazy
                       />
                     </div>
 
