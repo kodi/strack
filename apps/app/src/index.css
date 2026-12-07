@@ -111,3 +111,54 @@ body,
 .track-seam-r-cell::after {
   bottom: -1px;
 }
+
+/* Active scene segment full-row highlight & subtle LED glow */
+.active-row-frame {
+  --row-border: rgba(56, 226, 157, 0.65);
+  --row-glow-outer: rgba(56, 226, 157, 0.05);
+  --row-glow-inner: rgba(56, 226, 157, 0.05);
+  border-top: 2px solid var(--row-border);
+  border-bottom: 2px solid var(--row-border);
+}
+
+.active-row-frame-playing {
+  --row-border: rgba(56, 226, 157, 0.88);
+  --row-glow-outer: rgba(56, 226, 157, 0.09);
+  --row-glow-inner: rgba(56, 226, 157, 0.08);
+}
+
+.active-row-frame-left {
+  border-left: 2px solid var(--row-border);
+  clip-path: inset(-12px 0px -12px -12px);
+  box-shadow:
+    0 0 8px var(--row-glow-outer),
+    inset 0 8px 8px -8px var(--row-glow-inner),
+    inset 0 -8px 8px -8px var(--row-glow-inner),
+    inset 8px 0 8px -8px var(--row-glow-inner);
+}
+
+.active-row-frame-channels {
+  border-right: 2px solid var(--row-border);
+  clip-path: inset(-12px -12px -12px 0px);
+  box-shadow:
+    0 0 8px var(--row-glow-outer),
+    inset 0 8px 8px -8px var(--row-glow-inner),
+    inset 0 -8px 8px -8px var(--row-glow-inner),
+    inset -8px 0 8px -8px var(--row-glow-inner);
+}
+
+.active-row-frame-playing.active-row-frame-left {
+  box-shadow:
+    0 0 10px var(--row-glow-outer),
+    inset 0 10px 10px -10px var(--row-glow-inner),
+    inset 0 -10px 10px -10px var(--row-glow-inner),
+    inset 10px 0 10px -10px var(--row-glow-inner);
+}
+
+.active-row-frame-playing.active-row-frame-channels {
+  box-shadow:
+    0 0 10px var(--row-glow-outer),
+    inset 0 10px 10px -10px var(--row-glow-inner),
+    inset 0 -10px 10px -10px var(--row-glow-inner),
+    inset -10px 0 10px -10px var(--row-glow-inner);
+}

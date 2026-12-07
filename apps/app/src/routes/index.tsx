@@ -1132,6 +1132,8 @@ function TrackerWorkspacePage() {
             onToggleSolo={handleToggleSolo}
             onDeleteChannel={handleDeleteChannel}
             onUpdateScene={handleUpdateScene}
+            onAddScene={handleAddScene}
+            canAddScene={song.scenes.length < 32}
             onDeleteScene={handleDeleteScene}
             onLaunchScene={(sceneId) => void handleLaunchScene(sceneId)}
             onSelectCell={(channelId, sceneId) => void handleSelectCell(channelId, sceneId)}

@@ -1,5 +1,5 @@
 import { cellKey, type ChannelStrip, type SceneRow, type SongDocument } from "@strack/schema";
-import { AlertTriangle, Maximize2, Play, Square, Trash2 } from "lucide-react";
+import { AlertTriangle, Maximize2, Play, Plus, Square, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ChannelHeader } from "@/components/ChannelHeader";
 import { CodeCellEditor } from "@/components/CodeCellEditor";
@@ -16,6 +16,8 @@ interface TrackerMatrixProps {
   onToggleSolo: (channelId: string) => void;
   onDeleteChannel: (channelId: string) => void;
   onUpdateScene: (sceneId: string, patch: Partial<SceneRow>) => void;
+  onAddScene: () => void;
+  canAddScene: boolean;
   onDeleteScene: (sceneId: string) => void;
   onLaunchScene: (sceneId: string) => void;
   onSelectCell: (channelId: string, sceneId: string | null) => void;
@@ -36,6 +38,8 @@ export function TrackerMatrix({
   onToggleSolo,
   onDeleteChannel,
   onUpdateScene,
+  onAddScene,
+  canAddScene,
   onDeleteScene,
   onLaunchScene,
   onSelectCell,
@@ -50,17 +54,23 @@ export function TrackerMatrix({
   const anySolo = song.channels.some((ch) => ch.solo);
 
   const gridTemplateColumns = `168px repeat(${song.channels.length}, minmax(248px, 1fr))`;
-  // header · scene rows · flexible spacer · mixer console (sticky bottom)
-  const gridTemplateRows = `auto repeat(${song.scenes.length}, auto) 1fr${mixerOpen ? " auto" : ""}`;
+  // header · scene rows · add-row bar · flexible spacer · mixer console (sticky bottom)
+  const gridTemplateRows = `auto repeat(${song.scenes.length}, auto) auto 1fr${mixerOpen ? " auto" : ""}`;
+  const addRowGridRow = song.scenes.length + 2;
+  const spacerGridRow = song.scenes.length + 3;
+  const mixerGridRow = song.scenes.length + 4;
 
   return (
-    <div className="min-h-0 flex-1 overflow-auto bg-chassis">
+    <div className="isolate min-h-0 flex-1 overflow-auto bg-chassis">
       <div
         className="inline-grid min-h-full min-w-full"
         style={{ gridTemplateColumns, gridTemplateRows }}
       >
         {/* Top-left Corner Cell (Sticky both axes) */}
-        <div className="bevel-panel sticky top-0 left-0 z-20 flex flex-col justify-between border-r-2 border-b-2 border-r-[#434c61] border-b-track-seam bg-panel p-2.5 font-mono">
+        <div
+          className="bevel-panel sticky top-0 left-0 z-30 flex flex-col justify-between border-r-2 border-b-2 border-r-[#434c61] border-b-track-seam bg-panel p-2.5 font-mono"
+          style={{ gridColumn: 1, gridRow: 1 }}
+        >
           <div className="flex items-center justify-between text-[10px] font-bold tracking-widest text-bone/80 uppercase">
             <span>PATTERN</span>
             <span className="rounded-xs bg-chassis px-1 py-0.5 text-[9px] text-led-amber tabular-nums">
@@ -79,7 +89,11 @@ export function TrackerMatrix({
 
         {/* Sticky Channel Strip Headers */}
         {song.channels.map((channel, idx) => (
-          <div key={channel.id} className="sticky top-0 z-10">
+          <div
+            key={channel.id}
+            className="sticky top-0 z-20"
+            style={{ gridColumn: idx + 2, gridRow: 1 }}
+          >
             <ChannelHeader
               channel={channel}
               index={idx}
@@ -101,20 +115,35 @@ export function TrackerMatrix({
           const activeChannelCount = song.channels.filter(
             (ch) => ch.activeSceneId === scene.id,
           ).length;
-          const isRowFullyActive = activeChannelCount === song.channels.length;
+          const isRowActive =
+            activeChannelCount > 0 &&
+            song.channels.every((ch) => ch.activeSceneId === scene.id || ch.activeSceneId === null);
           const isRowQueued = song.channels.some(
             (ch) => engineState.pendingSwitches[ch.id]?.sceneId === scene.id,
           );
+          const gridRow = rowIdx + 2;
 
           return (
             <div key={scene.id} className="contents">
               {/* Sticky Left Scene Row Control */}
               <div
                 className={cn(
-                  "bevel-panel sticky left-0 z-10 flex flex-col justify-between gap-2 border-r-2 border-b border-r-[#434c61] border-b-hairline bg-panel p-2.5 transition-colors",
-                  isRowQueued && "bg-led-amber/10",
+                  "bevel-panel sticky left-0 flex flex-col justify-between gap-2 border-r-2 border-b border-r-[#434c61] border-b-hairline bg-panel p-2.5 transition-colors",
+                  isRowActive ? "z-[15]" : "z-10",
+                  isRowActive && (engineState.playing ? "bg-[#131b1c]" : "bg-[#13181a]"),
+                  isRowQueued && !isRowActive && "bg-[#221d14]",
                 )}
+                style={{ gridColumn: 1, gridRow }}
               >
+                {isRowActive && (
+                  <div
+                    aria-hidden="true"
+                    className={cn(
+                      "active-row-frame active-row-frame-left pointer-events-none absolute top-0 -right-[2px] -bottom-px left-0 z-20 transition-all duration-200",
+                      engineState.playing && "active-row-frame-playing",
+                    )}
+                  />
+                )}
                 <div className="flex items-start gap-1.5">
                   <button
                     type="button"
@@ -123,8 +152,11 @@ export function TrackerMatrix({
                       "mt-0.5 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded border transition-all",
                       isRowQueued
                         ? "animate-pulse border-led-amber bg-led-amber/25 text-led-amber shadow-[0_0_10px_rgba(246,183,60,0.35)]"
-                        : isRowFullyActive
-                          ? "border-led-green/60 bg-led-green/15 text-led-green"
+                        : isRowActive
+                          ? cn(
+                              "border-led-green/70 bg-led-green/15 text-led-green",
+                              engineState.playing && "shadow-[0_0_10px_rgba(56,226,157,0.35)]",
+                            )
                           : "border-hairline bg-panel-raised text-muted hover:border-led-amber/60 hover:text-led-amber",
                     )}
                     title={`Launch scene "${scene.name}" across all channels`}
@@ -202,13 +234,13 @@ export function TrackerMatrix({
                       isFocused && "ring-1 ring-inset ring-led-cyan/60",
                       !isAudible && "opacity-60",
                     )}
-                    style={
-                      isActive && !isQueued
-                        ? {
-                            boxShadow: `inset 0 2px 0 ${channel.color}88`,
-                          }
-                        : undefined
-                    }
+                    style={{
+                      gridColumn: chIdx + 2,
+                      gridRow,
+                      ...(isActive && !isQueued && !isRowActive
+                        ? { boxShadow: `inset 0 2px 0 ${channel.color}88` }
+                        : undefined),
+                    }}
                   >
                     {/* Cell Status & Trigger Header */}
                     <div className="flex h-7 items-center justify-between gap-1 border-b border-hairline/60 bg-panel/50 px-2 font-mono text-[10px]">
@@ -345,17 +377,49 @@ export function TrackerMatrix({
                   </div>
                 );
               })}
+
+              {/* Full-Row Active Segment Highlight & Glow across all channel columns */}
+              {isRowActive && (
+                <div
+                  aria-hidden="true"
+                  className={cn(
+                    "active-row-frame active-row-frame-channels pointer-events-none relative z-[5] transition-all duration-200",
+                    engineState.playing && "active-row-frame-playing",
+                  )}
+                  style={{ gridColumn: "2 / -1", gridRow }}
+                />
+              )}
             </div>
           );
         })}
 
+        {/* Quick Add-Row Button below the last scene row */}
+        <div
+          className="bevel-panel sticky left-0 z-10 flex items-center border-r-2 border-b border-r-[#434c61] border-b-hairline bg-panel p-2.5"
+          style={{ gridColumn: 1, gridRow: addRowGridRow }}
+        >
+          <button
+            type="button"
+            onClick={onAddScene}
+            disabled={!canAddScene}
+            className="inline-flex h-8 w-full cursor-pointer items-center justify-center gap-1 rounded border border-hairline bg-panel-raised px-2 font-mono text-[11px] text-muted transition-colors hover:border-muted/60 hover:text-bone disabled:cursor-not-allowed disabled:opacity-40"
+            title="Add Scene row (max 32)"
+          >
+            <Plus className="size-3" />
+            <span>ROW</span>
+          </button>
+        </div>
+
         {/* Flexible spacer: keeps the mixer docked to the bottom when there are few rows */}
-        <div aria-hidden="true" style={{ gridColumn: "1 / -1" }} />
+        <div aria-hidden="true" style={{ gridColumn: "1 / -1", gridRow: spacerGridRow }} />
 
         {/* Mixer Console Row (sticky bottom, column-aligned with channels) */}
         {mixerOpen && (
           <>
-            <div className="sticky bottom-0 left-0 z-20">
+            <div
+              className="sticky bottom-0 left-0 z-30"
+              style={{ gridColumn: 1, gridRow: mixerGridRow }}
+            >
               <MasterMixerStrip
                 gain={song.masterGain}
                 onGainChange={onMasterGainChange}
@@ -363,7 +427,11 @@ export function TrackerMatrix({
               />
             </div>
             {song.channels.map((channel, idx) => (
-              <div key={`mix-${channel.id}`} className="sticky bottom-0 z-10">
+              <div
+                key={`mix-${channel.id}`}
+                className="sticky bottom-0 z-20"
+                style={{ gridColumn: idx + 2, gridRow: mixerGridRow }}
+              >
                 <ChannelMixerStrip
                   channel={channel}
                   index={idx}
