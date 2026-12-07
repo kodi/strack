@@ -141,7 +141,7 @@ export function Knob({
             d={arcPath(c, c, r, -SWEEP_DEG, SWEEP_DEG)}
             fill="none"
             stroke="var(--color-knob-track)"
-            strokeWidth={2.5}
+            strokeWidth={2}
             strokeLinecap="round"
           />
           {/* Lit value arc */}
@@ -150,9 +150,8 @@ export function Knob({
               d={arcPath(c, c, r, Math.min(startAngle, angle), Math.max(startAngle, angle))}
               fill="none"
               stroke={color}
-              strokeWidth={2.5}
+              strokeWidth={2}
               strokeLinecap="round"
-              style={{ filter: `drop-shadow(0 0 2px ${color})` }}
             />
           )}
           {/* Knob body */}

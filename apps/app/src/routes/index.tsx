@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { CellFocusModal } from "@/components/CellFocusModal";
 import { ChangelogModal } from "@/components/ChangelogModal";
 import { GlobalDrawer, type DrawerTab } from "@/components/GlobalDrawer";
+import { Kbd } from "@/components/Kbd";
 import { LegalLinks } from "@/components/legal/LegalLinks";
 import { LibrarySidebar } from "@/components/LibrarySidebar";
 import { Oscilloscope, type OscilloscopeMode } from "@/components/Oscilloscope";
@@ -1074,20 +1075,20 @@ function TrackerWorkspacePage() {
           />
 
           {masterScopeExpanded && (
-            <section className="bevel-panel border-b-2 border-track-seam bg-panel px-3 py-2 sm:px-4">
-              <div className="mb-1.5 flex items-center justify-between font-mono text-[10px]">
+            <section className="bevel-panel border-b border-track-seam bg-panel px-3 py-2">
+              <div className="mb-1.5 flex items-center justify-between text-[10px]">
                 <div className="flex items-center gap-2">
-                  <span className="font-bold tracking-widest text-led-green uppercase">
-                    MASTER ANALYZER
+                  <span className="font-mono font-bold tracking-[0.12em] text-led-green uppercase">
+                    Master Analyzer
                   </span>
-                  <div className="flex items-center rounded-xs border border-hairline bg-chassis p-0.5 text-[9px]">
+                  <div className="flex items-center overflow-hidden rounded-[2px] border border-hairline bg-chassis font-mono text-[9px]">
                     <button
                       type="button"
                       onClick={() => setMasterScopeMode("scope")}
                       className={cn(
-                        "cursor-pointer rounded-xs px-1.5 py-0.5 font-semibold transition-colors",
+                        "cursor-pointer border-r border-hairline px-2 py-0.5 font-semibold transition-colors",
                         masterScopeMode === "scope"
-                          ? "bg-led-green/20 text-led-green"
+                          ? "bg-led-green/18 text-led-green"
                           : "text-muted hover:text-bone",
                       )}
                     >
@@ -1097,9 +1098,9 @@ function TrackerWorkspacePage() {
                       type="button"
                       onClick={() => setMasterScopeMode("bars")}
                       className={cn(
-                        "cursor-pointer rounded-xs px-1.5 py-0.5 font-semibold transition-colors",
+                        "cursor-pointer border-r border-hairline px-2 py-0.5 font-semibold transition-colors",
                         masterScopeMode === "bars"
-                          ? "bg-led-green/20 text-led-green"
+                          ? "bg-led-green/18 text-led-green"
                           : "text-muted hover:text-bone",
                       )}
                     >
@@ -1109,22 +1110,24 @@ function TrackerWorkspacePage() {
                       type="button"
                       onClick={() => setMasterScopeMode("spectro")}
                       className={cn(
-                        "cursor-pointer rounded-xs px-1.5 py-0.5 font-semibold transition-colors",
+                        "cursor-pointer px-2 py-0.5 font-semibold transition-colors",
                         masterScopeMode === "spectro"
-                          ? "bg-led-green/20 text-led-green"
+                          ? "bg-led-green/18 text-led-green"
                           : "text-muted hover:text-bone",
                       )}
                     >
                       SPECTRO
                     </button>
                   </div>
-                  <span className="hidden text-muted sm:inline">Click display to switch mode</span>
+                  <span className="hidden text-muted/75 sm:inline">
+                    Click display to switch mode
+                  </span>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => setMasterScopeExpanded(false)}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-xs border border-hairline bg-panel-raised px-2 py-0.5 text-[10px] text-muted transition-colors hover:border-muted/60 hover:text-bone"
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-[2px] border border-hairline bg-panel-raised px-2 py-0.5 font-mono text-[9.5px] text-muted transition-colors hover:border-muted/50 hover:text-bone"
                   title="Collapse Master Analyzer"
                 >
                   <Minimize2 className="size-3" />
@@ -1181,52 +1184,92 @@ function TrackerWorkspacePage() {
         </div>
       </div>
 
-      {/* Footer: Strudel AGPL Attribution + Shortcut Strip */}
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline bg-panel px-3 py-1.5 font-mono text-[10px] text-muted sm:px-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <span>
+      {/* Precision 28px Hardware Status Rail */}
+      <footer className="flex h-7 shrink-0 items-center justify-between gap-3 border-t border-track-seam bg-panel px-3 text-[11px] text-muted select-none">
+        <div className="flex min-w-0 items-center gap-2.5 overflow-hidden">
+          <span
+            className="inline-flex shrink-0 items-center gap-1.5 font-mono text-[10px]"
+            title="Standard Strudel synth & community sample packs"
+          >
+            <span
+              className={cn(
+                "size-1.5 rounded-full",
+                engineState.loadingSamples
+                  ? "animate-pulse bg-led-amber"
+                  : engineState.samplesReady
+                    ? "bg-led-green"
+                    : "bg-muted/45",
+              )}
+            />
+            <span
+              className={cn(
+                "uppercase",
+                engineState.loadingSamples
+                  ? "text-led-amber"
+                  : engineState.samplesReady
+                    ? "text-led-green/90"
+                    : "text-muted/80",
+              )}
+            >
+              {engineState.loadingSamples
+                ? "Loading samples"
+                : engineState.samplesReady
+                  ? "Audio ready"
+                  : "Audio standby"}
+            </span>
+          </span>
+          <span className="text-hairline">|</span>
+          <span className="truncate text-[10.5px]">
             Powered by{" "}
             <a
               href="https://strudel.cc/"
               target="_blank"
               rel="noreferrer"
-              className="text-bone underline decoration-hairline underline-offset-2 hover:text-led-amber"
+              className="text-bone/85 transition-colors hover:text-led-amber"
             >
               Strudel
             </a>{" "}
-            (AGPL-3.0)
+            <span className="text-muted/65">(AGPL-3.0)</span>
           </span>
-          <span className="text-hairline">|</span>
+          <span className="hidden text-hairline sm:inline">|</span>
           <a
             href="https://github.com/kodi/strack"
             target="_blank"
             rel="noreferrer"
-            className="text-bone underline decoration-hairline underline-offset-2 hover:text-led-amber"
+            className="hidden text-[10.5px] text-bone/80 transition-colors hover:text-led-amber sm:inline"
           >
-            github.com/kodi/strack
+            GitHub
           </a>
-          <span className="text-hairline">|</span>
-          <LegalLinks />
+          <span className="hidden text-hairline md:inline">|</span>
+          <span className="hidden text-[10.5px] md:inline-flex">
+            <LegalLinks />
+          </span>
         </div>
 
-        <div className="hidden items-center gap-3 text-muted/90 md:flex">
-          <span>
-            <kbd className="text-bone">⌘↵</kbd> Eval
+        <div className="hidden shrink-0 items-center gap-3 text-[10.5px] text-muted lg:flex">
+          <span className="inline-flex items-center gap-1.5">
+            <Kbd keys={["⌘", "↵"]} />
+            <span>Eval</span>
           </span>
-          <span>
-            <kbd className="text-bone">⌘.</kbd> Play/Stop
+          <span className="inline-flex items-center gap-1.5">
+            <Kbd keys={["⌘", "."]} />
+            <span>Play</span>
           </span>
-          <span>
-            <kbd className="text-bone">⌘B</kbd> Library
+          <span className="inline-flex items-center gap-1.5">
+            <Kbd keys={["⌘", "B"]} />
+            <span>Library</span>
           </span>
-          <span>
-            <kbd className="text-bone">⌥1-8</kbd> Mute
+          <span className="inline-flex items-center gap-1.5">
+            <Kbd keys={["⌥", "1–8"]} />
+            <span>Mute</span>
           </span>
-          <span>
-            <kbd className="text-bone">⇧⌥1-8</kbd> Solo
+          <span className="inline-flex items-center gap-1.5">
+            <Kbd keys={["⇧", "⌥", "1–8"]} />
+            <span>Solo</span>
           </span>
-          <span>
-            <kbd className="text-bone">⌥↑↓</kbd> Queue Scene
+          <span className="inline-flex items-center gap-1.5">
+            <Kbd keys={["⌥", "↑↓"]} />
+            <span>Scene</span>
           </span>
         </div>
       </footer>

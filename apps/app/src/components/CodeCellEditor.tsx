@@ -124,9 +124,9 @@ function createHardwareTheme(compact: boolean) {
         overflow: "auto",
       },
       ".cm-content": {
-        padding: compact ? "8px 10px" : "12px 14px",
+        padding: compact ? "6px 10px" : "12px 14px",
         caretColor: "var(--cm-caret)",
-        minHeight: compact ? "88px" : "160px",
+        minHeight: compact ? "82px" : "160px",
       },
       ".cm-line": {
         padding: "0",
@@ -189,7 +189,7 @@ const StaticCodePreview = memo(function StaticCodePreview({
       className={cn(
         "h-full w-full cursor-text overflow-auto font-mono break-words whitespace-pre-wrap text-bone focus:outline-none",
         compact
-          ? "min-h-[88px] px-[10px] py-[8px] text-[12px] leading-[1.45]"
+          ? "min-h-[82px] px-[10px] py-[6px] text-[12px] leading-[1.45]"
           : "min-h-[160px] px-[14px] py-[12px] text-[13px] leading-[1.55]",
         className,
       )}

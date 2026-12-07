@@ -1,5 +1,6 @@
 import { AlertTriangle, Play, RotateCcw } from "lucide-react";
 import { CodeCellEditor } from "@/components/CodeCellEditor";
+import { Kbd } from "@/components/Kbd";
 import { cn } from "@/lib/cn";
 
 export type DrawerTab = "global" | "mixer";
@@ -100,7 +101,8 @@ export function GlobalDrawer({
             )}
           >
             <Play className="size-3 fill-current" />
-            {isMixer ? "APPLY MIXER (⌘↵)" : "EVAL GLOBAL (⌘↵)"}
+            <span>{isMixer ? "APPLY MIXER" : "EVAL GLOBAL"}</span>
+            <Kbd keys={["⌘", "↵"]} tone={activeDirty ? "amber" : "default"} />
           </button>
         </div>
       </div>

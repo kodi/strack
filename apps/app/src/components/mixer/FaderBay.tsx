@@ -243,8 +243,8 @@ export function FaderBay({
   const meterWidth = wide ? 24 : 16;
 
   return (
-    <div className={cn("flex flex-col items-stretch gap-1.5", className)}>
-      <div className="flex h-[148px] items-stretch justify-center gap-1">
+    <div className={cn("flex flex-col items-stretch gap-1", className)}>
+      <div className="flex h-[122px] items-stretch justify-center gap-1">
         <DbScale />
         <Fader
           gain={gain}
@@ -256,12 +256,12 @@ export function FaderBay({
         />
         <div className="relative shrink-0" style={{ width: meterWidth + 4 }}>
           <div
-            className="absolute inset-x-0 overflow-hidden rounded-xs border border-hairline bg-well p-px"
+            className="hw-well absolute inset-x-0 overflow-hidden rounded-[2px] border border-hairline p-px"
             style={{ top: FADER_INSET_PX - 2, bottom: FADER_INSET_PX - 2 }}
           >
             <canvas ref={canvasRef} className="block h-full w-full" />
           </div>
-          <div className="absolute inset-x-0 bottom-0 flex justify-around font-mono text-[7px] leading-none text-muted/70">
+          <div className="absolute inset-x-0 bottom-0 flex justify-around font-mono text-[7px] leading-none text-muted/60 select-none">
             <span>L</span>
             <span>R</span>
           </div>
@@ -271,7 +271,7 @@ export function FaderBay({
       <div className="grid grid-cols-2 gap-1 font-mono text-[9px] tabular-nums">
         <span
           className={cn(
-            "truncate rounded-xs border bg-well px-1 py-0.5 text-center shadow-[inset_0_1px_2px_var(--color-bevel-lo)]",
+            "hw-well truncate rounded-[2px] border px-1 py-0.5 text-center",
             automated ? "border-led-amber/50 text-led-amber" : "border-hairline text-led-cyan",
           )}
           title={
@@ -287,7 +287,7 @@ export function FaderBay({
           ref={peakBoxRef}
           type="button"
           onClick={resetPeak}
-          className="group/peak cursor-pointer truncate rounded-xs border border-hairline bg-well px-1 py-0.5 text-center text-muted shadow-[inset_0_1px_2px_var(--color-bevel-lo)] transition-colors hover:border-muted/50 data-clip:border-led-red/70 data-clip:bg-led-red/15 data-clip:text-led-red"
+          className="hw-well group/peak cursor-pointer truncate rounded-[2px] border border-hairline px-1 py-0.5 text-center text-muted transition-colors hover:border-muted/50 data-clip:border-led-red/70 data-clip:bg-led-red/15 data-clip:text-led-red"
           title="Max peak since reset (dBFS). Turns red on clip — click to reset."
         >
           <span ref={peakTextRef}>-∞</span>

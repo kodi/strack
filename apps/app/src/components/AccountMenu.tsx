@@ -115,10 +115,10 @@ function AccountMenuInner({
         onClick={() => setOpen((prev) => !prev)}
         disabled={isPending}
         className={cn(
-          "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded border px-2 font-mono text-[11px] font-medium transition-colors disabled:cursor-wait disabled:opacity-50",
+          "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[2px] px-2 text-[11px] font-medium transition-colors disabled:cursor-wait disabled:opacity-50",
           open
-            ? "border-led-cyan/50 bg-led-cyan/10 text-led-cyan"
-            : "border-hairline bg-panel-raised text-muted hover:border-led-cyan/50 hover:text-led-cyan",
+            ? "bg-panel-raised text-led-cyan"
+            : "text-muted hover:bg-panel-raised hover:text-bone",
         )}
         title={user ? `Signed in as ${user.name}` : "Sign in (optional)"}
         aria-label={user ? `Account: ${user.name}` : "Sign in"}
@@ -129,18 +129,16 @@ function AccountMenuInner({
             src={user.image}
             alt=""
             referrerPolicy="no-referrer"
-            className="size-4 rounded-xs ring-1 ring-hairline"
+            className="size-4 rounded-[2px] ring-1 ring-hairline"
           />
         ) : (
           <UserRound className="size-3.5" />
         )}
-        <span className="hidden max-w-24 truncate sm:inline">
-          {user ? user.name.toUpperCase() : "SIGN IN"}
-        </span>
+        <span className="hidden max-w-24 truncate xl:inline">{user ? user.name : "Sign in"}</span>
       </button>
 
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-64 rounded-lg border border-hairline bg-panel-raised p-3 font-mono text-[11px] shadow-2xl">
+        <div className="absolute right-0 z-40 mt-1.5 w-64 rounded-[3px] border border-track-seam bg-panel p-3 text-[11px] shadow-2xl">
           {user ? (
             <>
               <div className="mb-2 border-b border-hairline pb-2">

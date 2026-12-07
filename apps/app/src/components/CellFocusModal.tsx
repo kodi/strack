@@ -2,6 +2,7 @@ import type { ChannelStrip, SceneRow } from "@strack/schema";
 import { AlertTriangle, Play, X } from "lucide-react";
 import { useEffect } from "react";
 import { CodeCellEditor } from "@/components/CodeCellEditor";
+import { Kbd } from "@/components/Kbd";
 
 interface CellFocusModalProps {
   channel: ChannelStrip;
@@ -44,7 +45,7 @@ export function CellFocusModal({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex h-[72vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg border border-hairline bg-chassis shadow-2xl">
+      <div className="flex h-[72vh] w-full max-w-3xl flex-col overflow-hidden rounded-[3px] border border-track-seam bg-chassis shadow-2xl">
         <div
           className="flex items-center justify-between border-b border-hairline bg-panel px-4 py-2.5"
           style={{ borderTop: `2px solid ${channel.color}` }}
@@ -68,7 +69,8 @@ export function CellFocusModal({
               className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-led-green/50 bg-led-green/15 px-2.5 py-1 font-mono text-[11px] font-semibold text-led-green hover:bg-led-green/25"
             >
               <Play className="size-3 fill-current" />
-              EVAL (⌘↵)
+              <span>EVAL</span>
+              <Kbd keys={["⌘", "↵"]} tone="green" />
             </button>
             <button
               type="button"

@@ -127,65 +127,75 @@ export function ChannelMixerStrip({
   return (
     <div
       className={cn(
-        "bevel-panel relative flex h-full border-t-2 border-t-track-seam bg-panel",
+        "bevel-panel relative flex h-full border-t border-t-track-seam bg-panel",
         !isLast && "track-seam-r",
       )}
     >
       <div
         className="absolute inset-x-0 top-0 h-[2px]"
-        style={{ backgroundColor: channel.color, opacity: isAudible ? 0.9 : 0.25 }}
+        style={{ backgroundColor: channel.color, opacity: isAudible ? 0.9 : 0.2 }}
       />
 
-      <div className="flex flex-1 items-stretch justify-center gap-5 px-3 pt-2.5 pb-2">
-        {/* Controls column: name, M/S pads, pan & filter knobs */}
-        <div className="flex w-[116px] shrink-0 flex-col gap-2">
-          <div className="flex items-center gap-1.5 font-mono">
-            <span className="rounded-xs bg-chassis px-1 py-0.5 text-[9px] font-bold text-muted tabular-nums">
-              T{String(index + 1).padStart(2, "0")}
-            </span>
-            <span
-              className={cn(
-                "truncate text-[10px] font-bold tracking-wider uppercase",
-                isAudible ? "text-bone" : "text-muted",
-              )}
-              title={channel.name}
-            >
-              {channel.name}
-            </span>
+      <div className="flex flex-1 items-stretch justify-center gap-4 px-2.5 pt-2 pb-2">
+        {/* Controls column: identity, joined M/S pads, pan & filter knobs */}
+        <div className="flex w-[114px] shrink-0 flex-col justify-between gap-2">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-1">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <span className="font-mono text-[9.5px] font-semibold text-muted/65 tabular-nums select-none">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <span
+                  className={cn(
+                    "truncate text-[10.5px] font-semibold tracking-[0.05em] uppercase",
+                    isAudible ? "text-bone" : "text-muted",
+                  )}
+                  title={channel.name}
+                >
+                  {channel.name}
+                </span>
+              </div>
+              <span
+                className="shrink-0 font-mono text-[8.5px] text-muted/45 tabular-nums select-none"
+                title={`Orbit ${channel.orbit} · Post-gain fader`}
+              >
+                O{channel.orbit}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 overflow-hidden rounded-[2px] border border-hairline bg-chassis">
+              <button
+                type="button"
+                onClick={onToggleMute}
+                className={cn(
+                  "flex h-6 cursor-pointer items-center justify-center border-r border-hairline font-mono text-[10px] font-bold transition-all",
+                  channel.muted
+                    ? "bg-led-red/20 text-led-red shadow-[inset_0_0_8px_color-mix(in_srgb,var(--color-led-red)_22%,transparent)]"
+                    : "text-muted hover:bg-panel-raised hover:text-bone",
+                )}
+                title={shortcutNum ? `Mute channel (Alt+${shortcutNum})` : "Mute channel"}
+                aria-pressed={channel.muted}
+              >
+                M
+              </button>
+              <button
+                type="button"
+                onClick={onToggleSolo}
+                className={cn(
+                  "flex h-6 cursor-pointer items-center justify-center font-mono text-[10px] font-bold transition-all",
+                  channel.solo
+                    ? "bg-led-amber/20 text-led-amber shadow-[inset_0_0_8px_color-mix(in_srgb,var(--color-led-amber)_24%,transparent)]"
+                    : "text-muted hover:bg-panel-raised hover:text-bone",
+                )}
+                title={shortcutNum ? `Solo channel (Shift+Alt+${shortcutNum})` : "Solo channel"}
+                aria-pressed={channel.solo}
+              >
+                S
+              </button>
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-1">
-            <button
-              type="button"
-              onClick={onToggleMute}
-              className={cn(
-                "flex h-6 cursor-pointer items-center justify-center gap-0.5 rounded-xs border font-mono text-[10px] font-bold transition-all",
-                channel.muted
-                  ? "border-led-red/70 bg-led-red/20 text-led-red shadow-[0_0_10px_color-mix(in_srgb,var(--color-led-red)_22%,transparent)]"
-                  : "border-hairline bg-panel-raised text-muted hover:border-muted/50 hover:text-bone",
-              )}
-              title={shortcutNum ? `Mute channel (Alt+${shortcutNum})` : "Mute channel"}
-              aria-pressed={channel.muted}
-            >
-              M
-            </button>
-            <button
-              type="button"
-              onClick={onToggleSolo}
-              className={cn(
-                "flex h-6 cursor-pointer items-center justify-center gap-0.5 rounded-xs border font-mono text-[10px] font-bold transition-all",
-                channel.solo
-                  ? "border-led-amber/80 bg-led-amber/20 text-led-amber shadow-[0_0_10px_color-mix(in_srgb,var(--color-led-amber)_24%,transparent)]"
-                  : "border-hairline bg-panel-raised text-muted hover:border-muted/50 hover:text-bone",
-              )}
-              title={shortcutNum ? `Solo channel (Shift+Alt+${shortcutNum})` : "Solo channel"}
-              aria-pressed={channel.solo}
-            >
-              S
-            </button>
-          </div>
-
-          <div className="flex justify-between">
+          <div className="flex items-end justify-between pb-0.5">
             <Knob
               value={pan}
               onChange={(next) => onUpdate({ pan: next })}
@@ -219,16 +229,6 @@ export function ChannelMixerStrip({
               automated={Boolean(automation?.lpq)}
             />
           </div>
-
-          <div className="mt-auto font-mono text-[8px] leading-snug text-muted/70">
-            {shortcutNum && (
-              <p>
-                <span className="text-muted">⌥{shortcutNum}</span> mute ·{" "}
-                <span className="text-muted">⇧⌥{shortcutNum}</span> solo
-              </p>
-            )}
-            <p>ORBIT {String(channel.orbit).padStart(2, "0")} · POSTGAIN</p>
-          </div>
         </div>
 
         <FaderBay
@@ -240,7 +240,7 @@ export function ChannelMixerStrip({
           getMeter={getMeter}
           active={playing}
           dimmed={!isAudible}
-          className="w-[100px] shrink-0 self-end"
+          className="w-[96px] shrink-0 self-end"
         />
       </div>
     </div>
@@ -258,13 +258,15 @@ export function MasterMixerStrip({ gain, onGainChange, playing }: MasterMixerStr
   const { activeTheme } = useTheme();
 
   return (
-    <div className="bevel-panel relative flex h-full flex-col border-t-2 border-r-2 border-t-track-seam border-r-track-seam bg-panel-raised px-3 pt-2.5 pb-2">
-      <div className="absolute inset-x-0 top-0 h-[2px] bg-[linear-gradient(to_right,var(--color-led-green),var(--color-led-amber),var(--color-led-red))] opacity-80" />
+    <div className="bevel-panel relative flex h-full flex-col border-t border-r border-t-track-seam border-r-track-seam bg-panel-raised/75 px-2.5 pt-2 pb-2">
+      <div className="absolute inset-x-0 top-0 h-[2px] bg-bone/55" />
 
-      <div className="mb-1.5 flex items-center justify-between font-mono">
-        <span className="text-[10px] font-bold tracking-widest text-bone uppercase">MASTER</span>
-        <span className="rounded-xs bg-chassis px-1 py-0.5 text-[8px] font-semibold tracking-wider text-led-green">
-          MAIN OUT
+      <div className="mb-1.5 flex items-center justify-between select-none">
+        <span className="text-[10px] font-semibold tracking-[0.12em] text-bone uppercase">
+          Master
+        </span>
+        <span className="font-mono text-[8.5px] font-semibold tracking-wider text-led-green/85 uppercase">
+          Main
         </span>
       </div>
 
@@ -276,7 +278,7 @@ export function MasterMixerStrip({ gain, onGainChange, playing }: MasterMixerStr
         getMeter={getMeter}
         active={playing}
         wide
-        className="mx-auto mt-auto w-[112px]"
+        className="mx-auto mt-auto w-[108px]"
       />
     </div>
   );

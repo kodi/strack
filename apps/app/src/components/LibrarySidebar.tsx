@@ -25,7 +25,6 @@ import {
   PanelLeftOpen,
   Pencil,
   Search,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -684,10 +683,10 @@ export function LibrarySidebar({
           openContextMenu("song", entry.id, e.clientX, e.clientY);
         }}
         className={cn(
-          "group relative flex h-7 items-center gap-1 pr-1.5 font-mono transition-colors select-none",
+          "group relative flex h-[26px] items-center gap-1 pr-1.5 transition-colors select-none",
           isCurrent
-            ? "bg-led-cyan/10 text-bone before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-led-cyan"
-            : "text-bone/85 hover:bg-panel-raised/80 hover:text-bone",
+            ? "bg-panel-raised text-bone before:absolute before:inset-y-0 before:left-0 before:w-[2px] before:bg-led-cyan"
+            : "text-bone/80 hover:bg-panel-raised/60 hover:text-bone",
           dragging?.kind === "song" && dragging.id === entry.id && "opacity-45",
         )}
         style={{ paddingLeft: `${depth * 14 + 8}px` }}
@@ -714,7 +713,7 @@ export function LibrarySidebar({
               maxLength={100}
               autoFocus
               aria-label="Rename song"
-              className="h-5 min-w-0 flex-1 rounded-xs border border-led-cyan/60 bg-chassis px-1.5 text-[11px] text-bone focus:outline-none"
+              className="h-5 min-w-0 flex-1 rounded-[2px] border border-led-cyan/60 bg-well px-1.5 text-[11.5px] text-bone focus:outline-none"
             />
           </div>
         ) : (
@@ -727,15 +726,15 @@ export function LibrarySidebar({
             >
               {isCurrent ? (
                 <span className="flex size-3.5 shrink-0 items-center justify-center">
-                  <span className="size-1.5 rounded-full bg-led-cyan shadow-[0_0_6px_var(--color-led-cyan)]" />
+                  <span className="size-1.5 rounded-full bg-led-cyan shadow-[0_0_5px_var(--color-led-cyan)]" />
                 </span>
               ) : (
-                <FileMusic className="size-3.5 shrink-0 text-muted/70 group-hover:text-bone/80" />
+                <FileMusic className="size-3 shrink-0 text-muted/60 group-hover:text-bone/80" />
               )}
               <span
                 className={cn(
-                  "truncate text-[11px]",
-                  isCurrent ? "font-semibold text-bone" : "font-normal",
+                  "truncate text-[11.5px] tracking-[-0.01em]",
+                  isCurrent ? "font-medium text-bone" : "font-normal",
                 )}
               >
                 {entry.title}
@@ -756,7 +755,7 @@ export function LibrarySidebar({
 
             <span
               className={cn(
-                "shrink-0 pr-0.5 text-[9px] text-muted/70 tabular-nums",
+                "shrink-0 pr-0.5 font-mono text-[9.5px] text-muted/55 tabular-nums",
                 isMenuOpen ? "hidden" : "group-hover:hidden",
               )}
             >
@@ -772,7 +771,7 @@ export function LibrarySidebar({
               }}
               aria-label={`Actions for ${entry.title}`}
               className={cn(
-                "size-5 shrink-0 cursor-pointer items-center justify-center rounded-xs text-muted hover:bg-chassis hover:text-bone",
+                "size-5 shrink-0 cursor-pointer items-center justify-center rounded-[2px] text-muted hover:bg-chassis hover:text-bone",
                 isMenuOpen
                   ? "inline-flex bg-chassis text-bone"
                   : "hidden group-hover:inline-flex [@media(hover:none)]:inline-flex",
@@ -834,10 +833,10 @@ export function LibrarySidebar({
             openContextMenu("folder", folder.id, e.clientX, e.clientY);
           }}
           className={cn(
-            "group relative flex h-7 items-center gap-1 pr-1.5 font-mono transition-colors select-none",
+            "group relative flex h-[26px] items-center gap-1 pr-1.5 transition-colors select-none",
             isDropHere
               ? "bg-led-amber/15 text-led-amber ring-1 ring-inset ring-led-amber/60"
-              : "text-bone/90 hover:bg-panel-raised/70",
+              : "text-bone/90 hover:bg-panel-raised/60",
             dragging?.kind === "folder" && dragging.id === folder.id && "opacity-45",
           )}
           style={{ paddingLeft: `${depth * 14 + 6}px` }}
@@ -864,7 +863,7 @@ export function LibrarySidebar({
                 maxLength={MAX_FOLDER_NAME_LENGTH}
                 autoFocus
                 aria-label="Rename folder"
-                className="h-5 min-w-0 flex-1 rounded-xs border border-led-amber/60 bg-chassis px-1.5 text-[11px] text-bone focus:outline-none"
+                className="h-5 min-w-0 flex-1 rounded-[2px] border border-led-amber/60 bg-well px-1.5 text-[11.5px] text-bone focus:outline-none"
               />
             </div>
           ) : (
@@ -881,26 +880,28 @@ export function LibrarySidebar({
                 aria-expanded={isOpen}
               >
                 {isOpen ? (
-                  <ChevronDown className="size-3 shrink-0 text-muted" />
+                  <ChevronDown className="size-3 shrink-0 text-muted/70" />
                 ) : (
-                  <ChevronRight className="size-3 shrink-0 text-muted" />
+                  <ChevronRight className="size-3 shrink-0 text-muted/70" />
                 )}
                 <span className="relative flex shrink-0 items-center">
                   {isOpen ? (
-                    <FolderOpen className="size-3.5 text-led-amber" />
+                    <FolderOpen className="size-3.5 text-led-amber/90" />
                   ) : (
-                    <Folder className="size-3.5 text-led-amber/80" />
+                    <Folder className="size-3.5 text-led-amber/75" />
                   )}
                   {!isOpen && stats.containsCurrent && (
                     <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-full bg-led-cyan shadow-[0_0_5px_var(--color-led-cyan)]" />
                   )}
                 </span>
-                <span className="truncate text-[11px] font-medium text-bone">{folder.name}</span>
+                <span className="truncate text-[11.5px] font-medium tracking-[-0.01em] text-bone">
+                  {folder.name}
+                </span>
               </button>
 
               <span
                 className={cn(
-                  "shrink-0 pr-0.5 text-[9px] text-muted/70 tabular-nums",
+                  "shrink-0 pr-0.5 font-mono text-[9.5px] text-muted/55 tabular-nums",
                   isMenuOpen ? "hidden" : "group-hover:hidden",
                 )}
               >
@@ -916,7 +917,7 @@ export function LibrarySidebar({
                 }}
                 aria-label={`Actions for folder ${folder.name}`}
                 className={cn(
-                  "size-5 shrink-0 cursor-pointer items-center justify-center rounded-xs text-muted hover:bg-chassis hover:text-bone",
+                  "size-5 shrink-0 cursor-pointer items-center justify-center rounded-[2px] text-muted hover:bg-chassis hover:text-bone",
                   isMenuOpen
                     ? "inline-flex bg-chassis text-bone"
                     : "hidden group-hover:inline-flex [@media(hover:none)]:inline-flex",
@@ -953,7 +954,7 @@ export function LibrarySidebar({
     return (
       <aside
         aria-label="Song library (collapsed)"
-        className="bevel-panel flex w-10 shrink-0 flex-col items-center gap-2 border-r-2 border-track-seam bg-panel py-2 font-mono select-none"
+        className="bevel-panel flex w-9 shrink-0 flex-col items-center gap-1.5 border-r border-track-seam bg-panel py-2 select-none"
       >
         <button
           type="button"
@@ -961,7 +962,7 @@ export function LibrarySidebar({
           aria-expanded={false}
           aria-label="Expand song library"
           title="Expand song library (⌘B)"
-          className="inline-flex size-7 cursor-pointer items-center justify-center rounded border border-hairline bg-panel-raised text-muted transition-colors hover:border-led-amber/60 hover:text-led-amber"
+          className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[2px] text-muted transition-colors hover:bg-panel-raised hover:text-bone"
         >
           <PanelLeftOpen className="size-3.5" />
         </button>
@@ -971,24 +972,24 @@ export function LibrarySidebar({
           onClick={() => onNewSong(null)}
           aria-label="New song"
           title="New song"
-          className="inline-flex size-7 cursor-pointer items-center justify-center rounded border border-hairline bg-panel-raised text-muted transition-colors hover:border-led-green/50 hover:text-led-green"
+          className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[2px] text-muted transition-colors hover:bg-panel-raised hover:text-led-green"
         >
           <FilePlus2 className="size-3.5" />
         </button>
 
-        <div className="my-0.5 h-px w-5 bg-hairline" />
+        <div className="my-0.5 h-px w-4 bg-hairline" />
 
         <button
           type="button"
           onClick={onToggleExpanded}
           title="Expand song library (⌘B)"
-          className="group flex flex-1 cursor-pointer flex-col items-center gap-2 py-2 text-muted transition-colors hover:text-bone"
+          className="group flex flex-1 cursor-pointer flex-col items-center gap-2 py-2 text-muted/80 transition-colors hover:text-bone"
         >
-          <span className="rounded-xs bg-chassis px-1 py-0.5 text-[9px] font-semibold text-led-amber tabular-nums">
+          <span className="font-mono text-[9.5px] font-semibold text-muted tabular-nums">
             {entries.length}
           </span>
-          <span className="text-[10px] font-bold tracking-[0.22em] uppercase [writing-mode:vertical-rl] rotate-180">
-            SONGS
+          <span className="text-[9.5px] font-semibold tracking-[0.2em] uppercase [writing-mode:vertical-rl] rotate-180">
+            Library
           </span>
         </button>
       </aside>
@@ -1015,17 +1016,18 @@ export function LibrarySidebar({
 
       <aside
         aria-label="Song library"
-        className="bevel-panel z-40 flex h-full w-[268px] shrink-0 flex-col border-r-2 border-track-seam bg-panel max-sm:absolute max-sm:inset-y-0 max-sm:left-0 max-sm:shadow-2xl"
+        className="bevel-panel z-40 flex h-full w-[236px] shrink-0 flex-col border-r border-track-seam bg-panel max-sm:absolute max-sm:inset-y-0 max-sm:left-0 max-sm:shadow-2xl"
       >
-        {/* Header */}
-        <div className="flex h-9 shrink-0 items-center justify-between border-b border-hairline px-2.5 font-mono">
-          <div className="flex items-center gap-1.5">
-            <Music2 className="size-3.5 text-led-amber" />
-            <span className="text-[11px] font-bold tracking-widest text-bone">LIBRARY</span>
+        {/* Unified Architectural Header + Compact Icon Actions */}
+        <div className="flex h-9 shrink-0 items-center justify-between border-b border-hairline px-2.5 select-none">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="text-[10.5px] font-semibold tracking-[0.12em] text-bone uppercase">
+              Library
+            </span>
             <span
               title={CLOUD_SUMMARY_UI[cloud.summary].title}
               className={cn(
-                "inline-flex items-center gap-1 rounded-xs bg-chassis px-1 py-0.5 text-[8px] font-semibold tracking-wider",
+                "inline-flex items-center gap-1 font-mono text-[8.5px] font-semibold tracking-wider uppercase",
                 CLOUD_SUMMARY_UI[cloud.summary].className,
               )}
             >
@@ -1033,47 +1035,47 @@ export function LibrarySidebar({
               {CLOUD_SUMMARY_UI[cloud.summary].text}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={onToggleExpanded}
-            aria-expanded={true}
-            aria-label="Collapse song library"
-            title="Collapse song library (⌘B)"
-            className="inline-flex size-6 cursor-pointer items-center justify-center rounded border border-hairline bg-panel-raised text-muted transition-colors hover:border-muted/60 hover:text-bone"
-          >
-            <PanelLeftClose className="size-3.5" />
-          </button>
-        </div>
 
-        {/* Action Toolbar */}
-        <div className="grid shrink-0 grid-cols-3 gap-1 border-b border-hairline px-2.5 py-2 font-mono text-[10px]">
-          <button
-            type="button"
-            onClick={() => onNewSong(null)}
-            className="inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded border border-led-green/40 bg-led-green/10 font-semibold text-led-green transition-colors hover:bg-led-green/20"
-            title="Create a new blank song"
-          >
-            <FilePlus2 className="size-3" />
-            <span>SONG</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => startCreateFolder(null)}
-            className="inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded border border-hairline bg-panel-raised text-muted transition-colors hover:border-led-amber/50 hover:text-led-amber"
-            title="Create a new folder"
-          >
-            <FolderPlus className="size-3" />
-            <span>FOLDER</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => triggerImport(null)}
-            className="inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded border border-hairline bg-panel-raised text-muted transition-colors hover:border-muted/60 hover:text-bone"
-            title={`Import a ${SONG_FILE_EXTENSION} file`}
-          >
-            <Upload className="size-3" />
-            <span>IMPORT</span>
-          </button>
+          <div className="flex items-center gap-0.5">
+            <button
+              type="button"
+              onClick={() => onNewSong(null)}
+              aria-label="New song"
+              title="New blank song"
+              className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[2px] text-muted transition-colors hover:bg-panel-raised hover:text-led-green"
+            >
+              <FilePlus2 className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => startCreateFolder(null)}
+              aria-label="New folder"
+              title="New folder"
+              className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[2px] text-muted transition-colors hover:bg-panel-raised hover:text-led-amber"
+            >
+              <FolderPlus className="size-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => triggerImport(null)}
+              aria-label={`Import ${SONG_FILE_EXTENSION}`}
+              title={`Import ${SONG_FILE_EXTENSION} file`}
+              className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[2px] text-muted transition-colors hover:bg-panel-raised hover:text-bone"
+            >
+              <Upload className="size-3.5" />
+            </button>
+            <div className="mx-0.5 h-3.5 w-px bg-hairline" />
+            <button
+              type="button"
+              onClick={onToggleExpanded}
+              aria-expanded={true}
+              aria-label="Collapse song library"
+              title="Collapse song library (⌘B)"
+              className="inline-flex size-6 cursor-pointer items-center justify-center rounded-[2px] text-muted transition-colors hover:bg-panel-raised hover:text-bone"
+            >
+              <PanelLeftClose className="size-3.5" />
+            </button>
+          </div>
           <input
             ref={fileInputRef}
             type="file"
@@ -1089,16 +1091,16 @@ export function LibrarySidebar({
         </div>
 
         {/* Filter & Sort */}
-        <div className="flex shrink-0 items-center gap-1 border-b border-hairline px-2.5 py-1.5 font-mono">
+        <div className="flex shrink-0 items-center gap-1 border-b border-hairline px-2 py-1.5">
           <div className="relative flex min-w-0 flex-1 items-center">
-            <Search className="pointer-events-none absolute left-2 size-3 text-muted/70" />
+            <Search className="pointer-events-none absolute left-2 size-3 text-muted/60" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Filter songs…"
+              placeholder="Filter…"
               aria-label="Filter songs and folders"
-              className="h-6 w-full rounded-xs border border-hairline bg-chassis pr-6 pl-6 text-[10px] text-bone placeholder:text-muted/60 focus:border-led-cyan/60 focus:outline-none"
+              className="hw-well h-6 w-full rounded-[2px] border border-hairline pr-6 pl-6 text-[11px] text-bone placeholder:text-muted/55 focus:border-led-cyan/50 focus:outline-none"
             />
             {query && (
               <button
@@ -1120,7 +1122,7 @@ export function LibrarySidebar({
                 : "Sorted A–Z (click for recently edited)"
             }
             aria-label={`Sort songs: currently ${sortMode === "recent" ? "recently edited" : "alphabetical"}`}
-            className="inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-xs border border-hairline bg-chassis text-muted transition-colors hover:border-muted/60 hover:text-bone"
+            className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-[2px] text-muted transition-colors hover:bg-panel-raised hover:text-bone"
           >
             {sortMode === "recent" ? (
               <Clock className="size-3" />
@@ -1140,7 +1142,7 @@ export function LibrarySidebar({
           {/* MY SONGS tree */}
           <section
             className={cn(
-              "pt-1.5 pb-2 transition-colors",
+              "pt-2 pb-2 transition-colors",
               dropTarget === "root" && "bg-led-amber/5 ring-1 ring-inset ring-led-amber/40",
             )}
             onDragOver={(e) => {
@@ -1156,24 +1158,25 @@ export function LibrarySidebar({
             }}
             onDrop={(e) => handleDropOn(e, null)}
           >
-            <div className="mb-1 flex items-center justify-between px-2.5 font-mono text-[9px] font-semibold tracking-widest text-muted">
+            <div className="mb-1 flex items-center justify-between px-2.5 text-[9.5px] font-semibold tracking-[0.12em] text-muted/75 uppercase select-none">
               <span>
-                MY SONGS · <span className="tabular-nums">{entries.length}</span>
+                My Songs{" "}
+                <span className="font-mono text-muted/55 tabular-nums">{entries.length}</span>
               </span>
               {canDropOnRoot && (
                 <span
                   className={cn(
-                    "rounded-xs px-1 py-0.5 text-[8px] tracking-wider",
+                    "rounded-[2px] px-1 py-0.5 font-mono text-[8px] tracking-wider",
                     dropTarget === "root" ? "bg-led-amber/20 text-led-amber" : "text-muted/80",
                   )}
                 >
-                  DROP FOR ROOT
+                  DROP ROOT
                 </span>
               )}
             </div>
 
             {!hasVisibleLibraryItems ? (
-              <p className="px-2.5 py-2 font-mono text-[10px] text-muted">
+              <p className="px-2.5 py-2 text-[11px] text-muted/75">
                 {trimmedQuery ? "No matching songs or folders." : "No saved songs yet."}
               </p>
             ) : (
@@ -1187,10 +1190,13 @@ export function LibrarySidebar({
 
           {/* Cloud songs of this account that are not in this browser yet */}
           {cloud.signedIn && cloudOnlySongs.length > 0 && (
-            <section className="border-t border-hairline pt-1.5 pb-2">
-              <div className="mb-1 flex items-center justify-between px-2.5 font-mono text-[9px] font-semibold tracking-widest text-muted">
+            <section className="border-t border-hairline/75 pt-2 pb-2">
+              <div className="mb-1 flex items-center justify-between px-2.5 text-[9.5px] font-semibold tracking-[0.12em] text-muted/75 uppercase select-none">
                 <span>
-                  IN THE CLOUD · <span className="tabular-nums">{cloudOnlySongs.length}</span>
+                  Cloud{" "}
+                  <span className="font-mono text-muted/55 tabular-nums">
+                    {cloudOnlySongs.length}
+                  </span>
                 </span>
                 <Cloud className="size-2.5 text-led-cyan/70" />
               </div>
@@ -1201,13 +1207,13 @@ export function LibrarySidebar({
                       type="button"
                       onClick={() => onOpenCloudSong(remote.id)}
                       title="Download to this browser and open"
-                      className="flex h-7 w-full cursor-pointer items-center gap-1.5 px-2.5 text-left font-mono transition-colors hover:bg-panel-raised/80"
+                      className="flex h-[26px] w-full cursor-pointer items-center gap-1.5 px-2.5 text-left transition-colors hover:bg-panel-raised/60"
                     >
                       <CloudDownload className="size-3 shrink-0 text-led-cyan/70 group-hover:text-led-cyan" />
-                      <span className="min-w-0 flex-1 truncate text-[11px] text-bone/85 group-hover:text-led-cyan">
+                      <span className="min-w-0 flex-1 truncate text-[11.5px] text-bone/80 group-hover:text-led-cyan">
                         {remote.title}
                       </span>
-                      <span className="shrink-0 text-[9px] text-muted/70 tabular-nums">
+                      <span className="shrink-0 font-mono text-[9.5px] text-muted/55 tabular-nums">
                         {Math.round(remote.bpm)}
                       </span>
                     </button>
@@ -1218,12 +1224,12 @@ export function LibrarySidebar({
           )}
 
           {/* DEMOS section (collapsible) */}
-          <section className="border-t border-hairline pt-1.5 pb-3">
+          <section className="border-t border-hairline/75 pt-2 pb-3">
             <button
               type="button"
               onClick={() => setDemosOpen((v) => !v)}
               aria-expanded={demosOpen}
-              className="mb-1 flex w-full cursor-pointer items-center justify-between px-2.5 py-0.5 font-mono text-[9px] font-semibold tracking-widest text-muted hover:text-bone"
+              className="mb-1 flex w-full cursor-pointer items-center justify-between px-2.5 py-0.5 text-[9.5px] font-semibold tracking-[0.12em] text-muted/75 uppercase select-none hover:text-bone"
             >
               <span className="flex items-center gap-1">
                 {demosOpen ? (
@@ -1232,18 +1238,18 @@ export function LibrarySidebar({
                   <ChevronRight className="size-3" />
                 )}
                 <span>
-                  DEMOS · <span className="tabular-nums">{filteredDemos.length}</span>
+                  Demos{" "}
+                  <span className="font-mono text-muted/55 tabular-nums">
+                    {filteredDemos.length}
+                  </span>
                 </span>
               </span>
-              <Sparkles className="size-2.5 text-led-amber/70" />
             </button>
 
             {demosOpen && (
               <ul>
                 {filteredDemos.length === 0 ? (
-                  <li className="px-2.5 py-1.5 font-mono text-[10px] text-muted">
-                    No matching demos.
-                  </li>
+                  <li className="px-2.5 py-1.5 text-[11px] text-muted/75">No matching demos.</li>
                 ) : (
                   filteredDemos.map((demo) => (
                     <li
@@ -1255,13 +1261,13 @@ export function LibrarySidebar({
                         type="button"
                         onClick={() => onLoadDemo(demo.key)}
                         onFocus={() => setHovered({ kind: "demo", demo })}
-                        className="flex h-7 w-full cursor-pointer items-center gap-1.5 px-2.5 text-left font-mono transition-colors hover:bg-panel-raised/80"
+                        className="flex h-[26px] w-full cursor-pointer items-center gap-1.5 px-2.5 text-left transition-colors hover:bg-panel-raised/60"
                       >
-                        <Sparkles className="size-3 shrink-0 text-led-amber/75 group-hover:text-led-amber" />
-                        <span className="min-w-0 flex-1 truncate text-[11px] text-bone/85 group-hover:text-led-amber">
+                        <Music2 className="size-3 shrink-0 text-muted/50 transition-colors group-hover:text-led-amber" />
+                        <span className="min-w-0 flex-1 truncate text-[11.5px] tracking-[-0.01em] text-bone/80 group-hover:text-bone">
                           {demo.title}
                         </span>
-                        <span className="shrink-0 text-[9px] text-muted/70 tabular-nums">
+                        <span className="shrink-0 font-mono text-[9.5px] text-muted/50 tabular-nums">
                           {demo.bpm}
                         </span>
                       </button>
@@ -1373,9 +1379,9 @@ function InspectorBay({
   folderStats: Map<string, { songs: number; subfolders: number; containsCurrent: boolean }>;
 }) {
   return (
-    <div className="min-h-[88px] shrink-0 border-t-2 border-track-seam bg-chassis px-3 py-2 font-mono">
+    <div className="min-h-[78px] shrink-0 border-t border-track-seam bg-chassis/85 px-2.5 py-2 select-none">
       {!target && (
-        <p className="text-[10px] leading-relaxed text-muted">
+        <p className="text-[10.5px] leading-relaxed text-muted/75">
           Hover any song, folder, or demo to inspect details.
         </p>
       )}
@@ -1383,18 +1389,18 @@ function InspectorBay({
       {target?.kind === "song" && (
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-1.5 text-[9px]">
-            <span className="flex items-center gap-1 font-semibold tracking-wider uppercase">
+            <span className="flex items-center gap-1 font-mono font-semibold tracking-wider uppercase">
               {target.entry.id === currentId ? (
                 <>
                   <span className="size-1.5 rounded-full bg-led-cyan shadow-[0_0_5px_var(--color-led-cyan)]" />
                   <span className="text-led-cyan">ACTIVE</span>
                 </>
               ) : (
-                <span className="text-muted">SONG</span>
+                <span className="text-muted/75">SONG</span>
               )}
             </span>
             <span
-              className="truncate text-muted/80"
+              className="truncate text-muted/65"
               title={folderPath(target.entry.folderId) ?? "Root"}
             >
               {folderPath(target.entry.folderId) ?? "Root"}
@@ -1402,27 +1408,23 @@ function InspectorBay({
           </div>
 
           <div
-            className="line-clamp-1 text-[11px] font-semibold text-bone"
+            className="line-clamp-1 text-[11.5px] font-medium tracking-[-0.01em] text-bone"
             title={target.entry.title}
           >
             {target.entry.title}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 text-[9px] tabular-nums">
-            <span className="rounded-xs border border-hairline bg-panel px-1.5 py-0.5 text-led-amber">
-              {target.entry.bpm} BPM
-            </span>
-            <span className="rounded-xs border border-hairline bg-panel px-1.5 py-0.5 text-bone/90">
-              {target.entry.channels} CH
-            </span>
-            <span className="rounded-xs border border-hairline bg-panel px-1.5 py-0.5 text-bone/90">
-              {target.entry.scenes} SC
-            </span>
+          <div className="flex items-center gap-1.5 font-mono text-[9.5px] text-muted tabular-nums">
+            <span className="text-led-amber">{target.entry.bpm} BPM</span>
+            <span className="text-hairline">·</span>
+            <span>{target.entry.channels} TRK</span>
+            <span className="text-hairline">·</span>
+            <span>{target.entry.scenes} SCN</span>
           </div>
 
-          <div className="flex items-center justify-between text-[9px] text-muted tabular-nums">
+          <div className="flex items-center justify-between font-mono text-[9px] text-muted/60 tabular-nums">
             <span>Edited {timeAgo(target.entry.updatedAt, now)}</span>
-            <span>Created {shortDate(target.entry.createdAt)}</span>
+            <span>{shortDate(target.entry.createdAt)}</span>
           </div>
         </div>
       )}
@@ -1438,44 +1440,47 @@ function InspectorBay({
           return (
             <div className="space-y-1">
               <div className="flex items-center justify-between gap-1.5 text-[9px]">
-                <span className="font-semibold tracking-wider text-led-amber uppercase">
+                <span className="font-mono font-semibold tracking-wider text-led-amber uppercase">
                   FOLDER
                 </span>
-                <span className="truncate text-muted/80">{parentTrail ?? "Root"}</span>
+                <span className="truncate text-muted/65">{parentTrail ?? "Root"}</span>
               </div>
               <div
-                className="line-clamp-1 text-[11px] font-semibold text-bone"
+                className="line-clamp-1 text-[11.5px] font-medium text-bone"
                 title={target.folder.name}
               >
                 {target.folder.name}
               </div>
-              <div className="flex flex-wrap items-center gap-1 text-[9px] tabular-nums">
-                <span className="rounded-xs border border-hairline bg-panel px-1.5 py-0.5 text-bone/90">
+              <div className="flex items-center gap-1.5 font-mono text-[9.5px] text-muted tabular-nums">
+                <span className="text-bone/85">
                   {stats.songs} {stats.songs === 1 ? "SONG" : "SONGS"}
                 </span>
                 {stats.subfolders > 0 && (
-                  <span className="rounded-xs border border-hairline bg-panel px-1.5 py-0.5 text-muted">
-                    {stats.subfolders} {stats.subfolders === 1 ? "FOLDER" : "FOLDERS"}
-                  </span>
+                  <>
+                    <span className="text-hairline">·</span>
+                    <span>
+                      {stats.subfolders} {stats.subfolders === 1 ? "FOLDER" : "FOLDERS"}
+                    </span>
+                  </>
                 )}
               </div>
-              <div className="text-[9px] text-muted">Drag songs here · right-click for actions</div>
+              <div className="text-[9.5px] text-muted/65">Drag songs here · right-click menu</div>
             </div>
           );
         })()}
 
       {target?.kind === "demo" && (
         <div className="space-y-1">
-          <div className="flex items-center justify-between gap-1.5 text-[9px]">
-            <span className="rounded-xs bg-panel-raised px-1 py-0.5 font-semibold tracking-wider text-led-amber">
+          <div className="flex items-center justify-between gap-1.5 font-mono text-[9px]">
+            <span className="font-semibold tracking-wider text-led-amber uppercase">
               {target.demo.style}
             </span>
-            <span className="text-muted tabular-nums">{target.demo.bpm} BPM · DEMO</span>
+            <span className="text-muted/65 tabular-nums">{target.demo.bpm} BPM · DEMO</span>
           </div>
-          <div className="line-clamp-1 text-[11px] font-semibold text-bone">
+          <div className="line-clamp-1 text-[11.5px] font-medium text-bone">
             {target.demo.title}
           </div>
-          <p className="line-clamp-2 text-[9.5px] leading-snug text-muted">{target.demo.blurb}</p>
+          <p className="line-clamp-2 text-[10px] leading-snug text-muted/75">{target.demo.blurb}</p>
         </div>
       )}
     </div>
@@ -1543,7 +1548,7 @@ function ContextMenu({
       ref={ref}
       role="menu"
       style={{ left: menu.x, top: menu.y }}
-      className="fixed z-50 w-52 rounded border border-hairline bg-panel p-1 font-mono shadow-2xl"
+      className="fixed z-50 w-52 rounded-[3px] border border-track-seam bg-panel p-1 shadow-2xl"
     >
       {menu.subview === "main" && song && (
         <>

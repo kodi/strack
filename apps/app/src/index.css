@@ -1,76 +1,76 @@
 @import "tailwindcss";
 
 @theme {
-  --color-chassis: #0a0b0e;
-  --color-panel: #13161c;
-  --color-panel-raised: #1b1f28;
-  --color-well: #06080b;
-  --color-hairline: #272c37;
-  --color-track-seam: #384052;
-  --color-bone: #e8eaef;
-  --color-muted: #8a92a2;
+  --color-chassis: #0b0c10;
+  --color-panel: #12141a;
+  --color-panel-raised: #191c24;
+  --color-well: #07080b;
+  --color-hairline: #212530;
+  --color-track-seam: #292e3c;
+  --color-bone: #eceef2;
+  --color-muted: #828a9a;
   --color-led-green: #38e29d;
   --color-led-amber: #f6b73c;
   --color-led-red: #f25f5c;
   --color-led-cyan: #38c6f4;
-  --color-cell-even: #0c0e13;
-  --color-cell-odd: #090b0f;
-  --color-cell-hover: #11141c;
-  --color-cell-active: #12161f;
-  --color-row-active: #13181a;
-  --color-row-active-playing: #131b1c;
-  --color-row-queued: #221d14;
-  --color-backdrop: rgba(0, 0, 0, 0.75);
+  --color-cell-even: #0d0f15;
+  --color-cell-odd: #0b0d12;
+  --color-cell-hover: #12151e;
+  --color-cell-active: #121620;
+  --color-row-active: #121918;
+  --color-row-active-playing: #121e1c;
+  --color-row-queued: #211c13;
+  --color-backdrop: rgba(4, 5, 8, 0.72);
   --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif;
 }
 
 /* Default Strack Dark extended tokens (overridden dynamically by lib/theme.ts) */
 :root {
-  --color-seam-hi: #58647e;
-  --color-seam-mid: #313849;
+  --color-seam-hi: #3a4254;
+  --color-seam-mid: #232834;
   --color-seam-lo: #050608;
 
-  --syntax-comment: #5e6778;
+  --syntax-comment: #596274;
   --syntax-string: #38e29d;
   --syntax-number: #f6b73c;
   --syntax-keyword: #b48eff;
   --syntax-fn: #38c6f4;
   --syntax-prop: #7dd3fc;
-  --syntax-var: #e8eaef;
+  --syntax-var: #eceef2;
   --syntax-bool: #f25f5c;
-  --syntax-punct: #7b8496;
+  --syntax-punct: #747d90;
   --syntax-op: #c084fc;
   --cm-caret: #f6b73c;
   --cm-selection: rgba(56, 198, 244, 0.22);
-  --cm-gutter-bg: #101217;
-  --cm-gutter-fg: #4f5666;
-  --cm-gutter-border: #252932;
-  --cm-active-gutter-bg: #1a1d24;
-  --cm-active-gutter-fg: #8a92a2;
-  --cm-placeholder: #495060;
+  --cm-gutter-bg: #0f1117;
+  --cm-gutter-fg: #4b5263;
+  --cm-gutter-border: #20242e;
+  --cm-active-gutter-bg: #171a22;
+  --cm-active-gutter-fg: #828a9a;
+  --cm-placeholder: #3e4554;
 
-  --color-knob-track: #232834;
+  --color-knob-track: #202530;
   --color-knob-rim: #06070a;
-  --color-knob-hi: #4a5162;
-  --color-knob-mid: #262b36;
-  --color-knob-lo: #171a21;
+  --color-knob-hi: #484f60;
+  --color-knob-mid: #232833;
+  --color-knob-lo: #14171e;
   --color-fader-slot: #050608;
-  --color-fader-cap-hi: #4a5162;
-  --color-fader-cap-mid: #2e3340;
-  --color-fader-cap-lo: #1c2029;
-  --color-slider-track: #252932;
-  --color-scrollbar-track: #0c0d10;
-  --color-scrollbar-thumb: #252932;
-  --color-scrollbar-thumb-hover: #363c49;
-  --color-bevel-hi: rgba(255, 255, 255, 0.045);
-  --color-bevel-lo: rgba(0, 0, 0, 0.45);
+  --color-fader-cap-hi: #4c5365;
+  --color-fader-cap-mid: #2c313e;
+  --color-fader-cap-lo: #181c24;
+  --color-slider-track: #222631;
+  --color-scrollbar-track: #0b0c10;
+  --color-scrollbar-thumb: #222631;
+  --color-scrollbar-thumb-hover: #353b4a;
+  --color-bevel-hi: rgba(255, 255, 255, 0.055);
+  --color-bevel-lo: rgba(0, 0, 0, 0.5);
 
-  --row-border-idle: rgba(56, 226, 157, 0.65);
-  --row-border-playing: rgba(56, 226, 157, 0.88);
-  --row-glow-outer-idle: rgba(56, 226, 157, 0.05);
-  --row-glow-inner-idle: rgba(56, 226, 157, 0.05);
-  --row-glow-outer-playing: rgba(56, 226, 157, 0.09);
+  --row-border-idle: rgba(56, 226, 157, 0.48);
+  --row-border-playing: rgba(56, 226, 157, 0.85);
+  --row-glow-outer-idle: rgba(56, 226, 157, 0.04);
+  --row-glow-inner-idle: rgba(56, 226, 157, 0.04);
+  --row-glow-outer-playing: rgba(56, 226, 157, 0.1);
   --row-glow-inner-playing: rgba(56, 226, 157, 0.08);
   --color-selection-bg: rgba(246, 183, 60, 0.25);
   --color-selection-fg: #fde68a;
@@ -80,6 +80,9 @@ html,
 body,
 #root {
   height: 100%;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 ::selection {
@@ -87,12 +90,24 @@ body,
   color: var(--color-selection-fg);
 }
 
+/* Strip native number spinners for clean hardware numeric readouts */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
 /* Tactile hardware range sliders */
 .tracker-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 4px;
-  border-radius: 9999px;
+  height: 3px;
+  border-radius: 1px;
   background: var(--color-slider-track);
   outline: none;
   cursor: pointer;
@@ -101,9 +116,9 @@ body,
 .tracker-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 10px;
+  width: 9px;
   height: 12px;
-  border-radius: 2px;
+  border-radius: 1px;
   background: var(--color-bone);
   border: 1px solid var(--color-chassis);
   box-shadow: 0 1px 3px var(--color-bevel-lo);
@@ -111,22 +126,22 @@ body,
 }
 
 .tracker-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.12);
+  transform: scale(1.1);
 }
 
 .tracker-slider::-moz-range-thumb {
-  width: 10px;
+  width: 9px;
   height: 12px;
-  border-radius: 2px;
+  border-radius: 1px;
   background: var(--color-bone);
   border: 1px solid var(--color-chassis);
   box-shadow: 0 1px 3px var(--color-bevel-lo);
 }
 
-/* Subtle themed scrollbars */
+/* Precision thin scrollbars */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 
 ::-webkit-scrollbar-track {
@@ -135,18 +150,31 @@ body,
 
 ::-webkit-scrollbar-thumb {
   background: var(--color-scrollbar-thumb);
-  border-radius: 4px;
+  border-radius: 0px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-scrollbar-thumb-hover);
 }
 
-/* Subtle demoscene / hardware tracker top bevel */
+/* Precision machined surface top catchlight */
 .bevel-panel {
+  box-shadow: inset 0 1px 0 var(--color-bevel-hi);
+}
+
+/* Recessed instrument LCD / display well */
+.hw-well {
+  background-color: var(--color-well);
+  box-shadow:
+    inset 0 1px 2px var(--color-bevel-lo),
+    0 1px 0 var(--color-bevel-hi);
+}
+
+/* Tactile hardware keycap */
+.hw-key {
   box-shadow:
     inset 0 1px 0 var(--color-bevel-hi),
-    inset 0 -1px 0 var(--color-bevel-lo);
+    0 1px 1px var(--color-bevel-lo);
 }
 
 /* Hardware console fader cap metallic gradient */
@@ -154,48 +182,29 @@ body,
   background: linear-gradient(
     to bottom,
     var(--color-fader-cap-hi) 0%,
-    var(--color-fader-cap-mid) 42%,
+    var(--color-fader-cap-mid) 40%,
     var(--color-fader-cap-lo) 50%,
-    var(--color-fader-cap-mid) 58%,
+    var(--color-fader-cap-mid) 60%,
     var(--color-fader-cap-hi) 100%
   );
 }
 
-/* Embossed 6px vertical divider between tracks (1px light · 4px seam · 1px dark) */
+/* Razor-sharp 1px architectural channel divider with micro-recess */
 .track-seam-r {
-  border-right: 6px solid var(--color-track-seam);
+  border-right: 1px solid var(--color-track-seam);
 }
 
-.track-seam-r::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: -6px;
-  width: 6px;
-  pointer-events: none;
-  background: linear-gradient(
-    to right,
-    var(--color-seam-hi) 0px,
-    var(--color-seam-hi) 1px,
-    var(--color-seam-mid) 1px,
-    var(--color-seam-mid) 5px,
-    var(--color-seam-lo) 5px,
-    var(--color-seam-lo) 6px
-  );
+.track-seam-r-cell {
+  border-right: 1px solid var(--color-track-seam);
 }
 
-.track-seam-r-cell::after {
-  bottom: -1px;
-}
-
-/* Active scene segment full-row highlight & subtle LED glow */
+/* Active scene segment full-row precision rail */
 .active-row-frame {
   --row-border: var(--row-border-idle);
   --row-glow-outer: var(--row-glow-outer-idle);
   --row-glow-inner: var(--row-glow-inner-idle);
-  border-top: 2px solid var(--row-border);
-  border-bottom: 2px solid var(--row-border);
+  border-top: 1px solid var(--row-border);
+  border-bottom: 1px solid var(--row-border);
 }
 
 .active-row-frame-playing {
@@ -205,37 +214,20 @@ body,
 }
 
 .active-row-frame-left {
-  border-left: 2px solid var(--row-border);
-  clip-path: inset(-12px 0px -12px -12px);
   box-shadow:
-    0 0 8px var(--row-glow-outer),
-    inset 0 8px 8px -8px var(--row-glow-inner),
-    inset 0 -8px 8px -8px var(--row-glow-inner),
-    inset 8px 0 8px -8px var(--row-glow-inner);
+    inset 0 6px 8px -7px var(--row-glow-inner),
+    inset 0 -6px 8px -7px var(--row-glow-inner);
 }
 
 .active-row-frame-channels {
-  border-right: 2px solid var(--row-border);
-  clip-path: inset(-12px -12px -12px 0px);
   box-shadow:
-    0 0 8px var(--row-glow-outer),
-    inset 0 8px 8px -8px var(--row-glow-inner),
-    inset 0 -8px 8px -8px var(--row-glow-inner),
-    inset -8px 0 8px -8px var(--row-glow-inner);
-}
-
-.active-row-frame-playing.active-row-frame-left {
-  box-shadow:
-    0 0 10px var(--row-glow-outer),
-    inset 0 10px 10px -10px var(--row-glow-inner),
-    inset 0 -10px 10px -10px var(--row-glow-inner),
-    inset 10px 0 10px -10px var(--row-glow-inner);
+    inset 0 8px 10px -8px var(--row-glow-inner),
+    inset 0 -8px 10px -8px var(--row-glow-inner);
 }
 
 .active-row-frame-playing.active-row-frame-channels {
   box-shadow:
-    0 0 10px var(--row-glow-outer),
-    inset 0 10px 10px -10px var(--row-glow-inner),
-    inset 0 -10px 10px -10px var(--row-glow-inner),
-    inset -10px 0 10px -10px var(--row-glow-inner);
+    0 0 12px var(--row-glow-outer),
+    inset 0 10px 12px -9px var(--row-glow-inner),
+    inset 0 -10px 12px -9px var(--row-glow-inner);
 }

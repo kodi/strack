@@ -627,9 +627,9 @@ export function Oscilloscope({
       }
       title={title}
       className={cn(
-        "relative overflow-hidden rounded-xs border border-hairline bg-well",
+        "hw-well relative overflow-hidden rounded-[2px] border border-hairline/90",
         interactive &&
-          "cursor-pointer transition-colors hover:border-led-green/60 focus-visible:border-led-cyan focus-visible:outline-none",
+          "cursor-pointer transition-colors hover:border-muted/50 focus-visible:border-led-cyan focus-visible:outline-none",
         className,
       )}
     >

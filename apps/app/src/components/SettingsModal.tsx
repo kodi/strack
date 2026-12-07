@@ -149,7 +149,7 @@ export function SettingsModal({
         role="dialog"
         aria-modal="true"
         aria-label="Settings"
-        className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-hairline bg-chassis shadow-2xl"
+        className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-[3px] border border-track-seam bg-chassis shadow-2xl"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-hairline border-t-2 border-t-led-cyan bg-panel px-4 py-2.5 font-mono">

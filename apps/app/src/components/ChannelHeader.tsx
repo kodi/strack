@@ -41,8 +41,8 @@ function ChannelActivityLed({ channelId, color }: { channelId: string; color: st
   return (
     <span
       ref={dotRef}
-      className="inline-block size-2.5 shrink-0 rounded-full transition-[opacity,transform,box-shadow] duration-100"
-      style={{ backgroundColor: color, opacity: 0.25 }}
+      className="inline-block size-2 shrink-0 rounded-full transition-[opacity,transform,box-shadow] duration-100"
+      style={{ backgroundColor: color, opacity: 0.3 }}
       title="Live trigger activity"
     />
   );
@@ -85,23 +85,23 @@ export function ChannelHeader({
   return (
     <div
       className={cn(
-        "bevel-panel relative flex flex-col gap-2 border-b-2 border-b-track-seam bg-panel p-2.5 transition-opacity",
+        "group/hdr bevel-panel relative flex flex-col gap-1.5 border-b border-b-track-seam bg-panel px-2.5 pt-2 pb-2 transition-opacity",
         !isLast && "track-seam-r",
-        !isAudible && "bg-panel/70",
+        !isAudible && "bg-panel/75",
       )}
     >
       {/* Top Color Accent Rail */}
       <div
-        className="absolute inset-x-0 top-0 h-[3px] transition-opacity"
-        style={{ backgroundColor: channel.color, opacity: isAudible ? 1 : 0.25 }}
+        className="absolute inset-x-0 top-0 h-[2px] transition-opacity"
+        style={{ backgroundColor: channel.color, opacity: isAudible ? 0.95 : 0.25 }}
       />
 
-      {/* Row 1: LED, Index, Editable Name, Orbit & Delete */}
-      <div className="flex items-center gap-1.5 pt-0.5">
+      {/* Row 1: LED, Index, Editable Name, Orbit & Hover-Delete */}
+      <div className="flex items-center gap-1.5">
         <ChannelActivityLed channelId={channel.id} color={channel.color} />
 
-        <span className="rounded-xs bg-chassis px-1 py-0.5 font-mono text-[10px] font-bold text-muted tabular-nums">
-          T{String(index + 1).padStart(2, "0")}
+        <span className="font-mono text-[10px] font-semibold text-muted/70 tabular-nums select-none">
+          {String(index + 1).padStart(2, "0")}
         </span>
 
         <input
@@ -111,22 +111,22 @@ export function ChannelHeader({
           maxLength={32}
           aria-label={`Channel ${index + 1} name`}
           className={cn(
-            "min-w-0 flex-1 rounded-xs border border-transparent bg-transparent px-1 py-0.5 font-mono text-xs font-bold tracking-wider uppercase transition-colors hover:border-hairline focus:border-led-cyan/50 focus:bg-chassis focus:outline-none",
+            "min-w-0 flex-1 rounded-[2px] border border-transparent bg-transparent px-1 py-0.5 text-[11.5px] font-semibold tracking-[0.06em] uppercase transition-colors hover:border-hairline focus:border-led-cyan/50 focus:bg-well focus:outline-none",
             isAudible ? "text-bone" : "text-muted",
           )}
         />
 
         {showMuteSolo && (
-          <div className="flex items-center gap-0.5">
+          <div className="flex items-center overflow-hidden rounded-[2px] border border-hairline bg-chassis">
             <button
               type="button"
               onClick={onToggleMute}
               aria-pressed={channel.muted}
               className={cn(
-                "flex size-5 cursor-pointer items-center justify-center rounded-xs border font-mono text-[9px] font-bold transition-colors",
+                "flex h-5 w-5 cursor-pointer items-center justify-center border-r border-hairline font-mono text-[9px] font-bold transition-colors",
                 channel.muted
-                  ? "border-led-red/70 bg-led-red/20 text-led-red"
-                  : "border-hairline bg-panel-raised text-muted hover:text-bone",
+                  ? "bg-led-red/20 text-led-red"
+                  : "text-muted hover:bg-panel-raised hover:text-bone",
               )}
               title={index < 8 ? `Mute channel (Alt+${index + 1})` : "Mute channel"}
             >
@@ -137,10 +137,10 @@ export function ChannelHeader({
               onClick={onToggleSolo}
               aria-pressed={channel.solo}
               className={cn(
-                "flex size-5 cursor-pointer items-center justify-center rounded-xs border font-mono text-[9px] font-bold transition-colors",
+                "flex h-5 w-5 cursor-pointer items-center justify-center font-mono text-[9px] font-bold transition-colors",
                 channel.solo
-                  ? "border-led-amber/80 bg-led-amber/20 text-led-amber"
-                  : "border-hairline bg-panel-raised text-muted hover:text-bone",
+                  ? "bg-led-amber/20 text-led-amber"
+                  : "text-muted hover:bg-panel-raised hover:text-bone",
               )}
               title={index < 8 ? `Solo channel (Shift+Alt+${index + 1})` : "Solo channel"}
             >
@@ -150,7 +150,7 @@ export function ChannelHeader({
         )}
 
         <span
-          className="rounded-xs border border-hairline/80 bg-chassis px-1 py-0.5 font-mono text-[9px] text-muted tabular-nums"
+          className="font-mono text-[9px] text-muted/55 tabular-nums select-none"
           title={`Default audio orbit ${channel.orbit}`}
         >
           O{channel.orbit}
@@ -160,7 +160,7 @@ export function ChannelHeader({
           <button
             type="button"
             onClick={onDelete}
-            className="cursor-pointer rounded-xs p-0.5 text-muted/60 transition-colors hover:bg-led-red/15 hover:text-led-red"
+            className="cursor-pointer rounded-[2px] p-0.5 text-muted/60 opacity-0 transition-all group-hover/hdr:opacity-100 hover:bg-led-red/15 hover:text-led-red focus-visible:opacity-100"
             title={`Remove channel ${channel.name}`}
             aria-label={`Remove channel ${channel.name}`}
           >
@@ -169,7 +169,7 @@ export function ChannelHeader({
         )}
       </div>
 
-      {/* FT2 Per-Channel Phosphor Oscilloscope: click to mute, like FT2's channel scopes */}
+      {/* Per-Channel Phosphor Oscilloscope: click to mute */}
       <Oscilloscope
         onClick={onToggleMute}
         title={
@@ -180,9 +180,8 @@ export function ChannelHeader({
         active={playing}
         muted={!isAudible}
         color={channel.color}
-        label={`CH ${String(index + 1).padStart(2, "0")}`}
         badge={channel.muted ? "MUTE" : !isAudible ? "DIM" : undefined}
-        className="h-12 w-full"
+        className="h-10 w-full"
       />
     </div>
   );
