@@ -6,6 +6,12 @@ All notable changes to Strack are listed here, newest first. The app's **WHAT'S 
 Versions follow [Semantic Versioning](https://semver.org): while Strack is pre-1.0, each
 meaningful deploy bumps the minor version and fixes bump the patch version.
 
+## [0.15.1] - 2026-12-07
+
+### Added
+
+- **README screenshots**: added dark theme, live playback (Global Code drawer and expanded Master Analyzer), and light theme screenshots to `README.md`.
+
 ## [0.15.0] - 2026-12-07
 
 ### Changed

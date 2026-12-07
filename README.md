@@ -4,6 +4,20 @@ A tracker-inspired, hybrid code/GUI live-coding interface powered by [Strudel](h
 
 Vertical channels meet switchable pattern slots and tactile live-performance controls — built for fast mute/solo workflows, cycle-quantized scene switching, and fault-isolated live coding in the browser.
 
+## Screenshots
+
+### Dark Theme — Tracker Grid & Live Mixer
+
+![Strack dark theme showing the song library sidebar, vertical channel pattern grid, active scene row, and mixer console strips](docs/screenshots/strack-dark.png)
+
+### Live Playback — Global Code & Master Analyzer
+
+![Strack during live playback with the Global Code drawer open, expanded Master Analyzer spectrum bars, per-channel oscilloscopes, and live mixer meters](docs/screenshots/strack-live-analyzer.png)
+
+### Light Theme
+
+![Strack light theme showing the full tracker workspace, syntax-highlighted Strudel pattern cells, and mixer console](docs/screenshots/strack-light.png)
+
 ## Vision
 
 - **Vertical Channels + Scene Rows:** Columns are instruments/voices, rows are switchable pattern variations and full-row scenes.
