@@ -6,6 +6,21 @@ All notable changes to Strack are listed here, newest first. The app's **WHAT'S 
 Versions follow [Semantic Versioning](https://semver.org): while Strack is pre-1.0, each
 meaningful deploy bumps the minor version and fixes bump the patch version.
 
+## [0.12.0] - 2026-12-07
+
+### Added
+
+- **Active scene row highlight**: the currently playing scene row is framed across all channels with a live glow so you can read the active section at a glance.
+- **Quick `+ ROW` button** at the bottom of the scene column to add a new scene row right where you're working.
+
+### Changed
+
+- **Snappier large grids**: pattern cells render as lightweight syntax-highlighted previews until you click to edit, keeping songs with many channels and scenes responsive.
+
+### Fixed
+
+- Silenced spurious `[superdough]` deprecation warnings flooding the browser console during playback.
+
 ## [0.11.0] - 2026-12-05
 
 ### Added
