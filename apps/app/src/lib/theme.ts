@@ -147,7 +147,7 @@ function normalizeHex(raw: string): string | null {
   return `#${cleaned.toLowerCase()}`;
 }
 
-function hexToRgb(hex: string): Rgb {
+export function hexToRgb(hex: string): Rgb {
   const h = hex.replace(/^#/, "");
   return {
     r: parseInt(h.slice(0, 2), 16),

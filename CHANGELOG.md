@@ -6,6 +6,16 @@ All notable changes to Strack are listed here, newest first. The app's **WHAT'S 
 Versions follow [Semantic Versioning](https://semver.org): while Strack is pre-1.0, each
 meaningful deploy bumps the minor version and fixes bump the patch version.
 
+## [0.14.0] - 2026-12-07
+
+### Added
+
+- **Master scrolling spectrogram**: expand the Master Analyzer in the top bar and switch to **SPECTRO** (or click the display to cycle `SCOPE` / `BARS` / `SPECTRO`) for a live scrolling log-frequency spectrogram (`100 Hz`, `1 kHz`, `8 kHz` guides) colored with your active theme.
+
+### Changed
+
+- **Sharper master spectrum detail**: doubled the master analyzer FFT resolution for cleaner bass and low-mid separation in **BARS** and **SPECTRO** while keeping the oscilloscope zoom unchanged.
+
 ## [0.13.0] - 2026-12-07
 
 ### Added

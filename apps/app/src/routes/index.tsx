@@ -1002,7 +1002,7 @@ function TrackerWorkspacePage() {
         onAddScene={handleAddScene}
         canAddChannel={song.channels.length < 16}
         canAddScene={song.scenes.length < 32}
-        masterScopeMode={masterScopeMode}
+        masterScopeMode={masterScopeMode === "spectro" ? "bars" : masterScopeMode}
         onToggleMasterScopeMode={() =>
           setMasterScopeMode((m) => (m === "scope" ? "bars" : "scope"))
         }
@@ -1105,6 +1105,18 @@ function TrackerWorkspacePage() {
                     >
                       BARS
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => setMasterScopeMode("spectro")}
+                      className={cn(
+                        "cursor-pointer rounded-xs px-1.5 py-0.5 font-semibold transition-colors",
+                        masterScopeMode === "spectro"
+                          ? "bg-led-green/20 text-led-green"
+                          : "text-muted hover:text-bone",
+                      )}
+                    >
+                      SPECTRO
+                    </button>
                   </div>
                   <span className="hidden text-muted sm:inline">Click display to switch mode</span>
                 </div>
@@ -1125,9 +1137,19 @@ function TrackerWorkspacePage() {
                 active={engineState.playing}
                 mode={masterScopeMode}
                 color={activeTheme.tokens.ledGreen}
-                label={masterScopeMode === "scope" ? "MASTER · SCOPE" : "MASTER · FFT BARS"}
-                onClick={() => setMasterScopeMode((m) => (m === "scope" ? "bars" : "scope"))}
-                title="Click to toggle Oscilloscope / Spectrum Bars"
+                label={
+                  masterScopeMode === "scope"
+                    ? "MASTER · SCOPE"
+                    : masterScopeMode === "bars"
+                      ? "MASTER · FFT BARS"
+                      : "MASTER · SPECTROGRAM"
+                }
+                onClick={() =>
+                  setMasterScopeMode((m) =>
+                    m === "scope" ? "bars" : m === "bars" ? "spectro" : "scope",
+                  )
+                }
+                title="Click to cycle Oscilloscope / Spectrum Bars / Spectrogram"
                 className="h-24 w-full sm:h-28"
               />
             </section>

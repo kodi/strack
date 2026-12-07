@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { AccountMenu } from "@/components/AccountMenu";
-import { Oscilloscope, type OscilloscopeMode } from "@/components/Oscilloscope";
+import { Oscilloscope, type CompactOscilloscopeMode } from "@/components/Oscilloscope";
 import type { SettingsTab } from "@/components/SettingsModal";
 import { strackEngine } from "@/engine/strackEngine";
 import { useTheme } from "@/hooks/useTheme";
@@ -51,7 +51,7 @@ interface TransportBarProps {
   onAddScene: () => void;
   canAddChannel: boolean;
   canAddScene: boolean;
-  masterScopeMode: OscilloscopeMode;
+  masterScopeMode: CompactOscilloscopeMode;
   onToggleMasterScopeMode: () => void;
   masterScopeExpanded: boolean;
   onToggleMasterScopeExpanded: () => void;

@@ -287,7 +287,7 @@ export class StrackEngine {
     const ac = getAudioContext();
     if (!this.masterAnalyser || this.masterAnalyser.context !== ac) {
       const analyser = ac.createAnalyser();
-      analyser.fftSize = 1024;
+      analyser.fftSize = 2048;
       analyser.smoothingTimeConstant = 0.25;
       destGain.connect(analyser);
       this.masterAnalyser = analyser;
